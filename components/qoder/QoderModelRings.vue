@@ -12,11 +12,13 @@ const props = withDefaults(
     totalCredits: number;
     totalTokens: number;
     dayLabel?: string;
+    numberUnit?: 'en' | 'zh';
     isDark?: boolean;
   }>(),
   {
     histories: () => [],
     dayLabel: '今日',
+    numberUnit: 'en',
     isDark: true,
   },
 );
@@ -44,8 +46,14 @@ const splitOptions = [
 ];
 
 function formatTokens(tokens: number): string {
+  if (props.numberUnit === 'zh') {
+    if (tokens >= 100_000_000) return `${(tokens / 100_000_000).toFixed(2)}亿`;
+    if (tokens >= 10_000) return `${(tokens / 10_000).toFixed(1)}万`;
+    return String(tokens);
+  }
+  if (tokens >= 1_000_000_000) return `${(tokens / 1_000_000_000).toFixed(2)}B`;
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(2)}M`;
-  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}k`;
+  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`;
   return String(tokens);
 }
 

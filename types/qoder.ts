@@ -271,6 +271,9 @@ export interface QoderSettings {
   badgeMode: 'today' | 'remaining' | 'off';
   dailyWarningThreshold: number;
   showFloatingOnQoder: boolean;
+  currency: DisplayCurrency;
+  dayStartHour: number; // 0..6
+  numberUnit: 'en' | 'zh';
 }
 
 export interface QoderAccountSnapshot {

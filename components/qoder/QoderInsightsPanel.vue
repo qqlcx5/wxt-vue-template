@@ -149,10 +149,10 @@ const achievements = computed(() => {
 
 <template>
   <TooltipProvider>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
       <!-- 左上：编码人格 + 算力段位 -->
       <div
-        class="rounded-xl border p-3 space-y-2.5"
+        class="rounded-xl border p-2.5 space-y-2"
         :class="isDark ? 'bg-[#1a163b] border-[#2e2960]' : 'bg-slate-50 border-slate-200'"
       >
         <div class="flex items-center justify-between gap-2">
@@ -191,7 +191,7 @@ const achievements = computed(() => {
 
       <!-- 右上：What-If 省流模拟器 + 24h 编码生物钟 -->
       <div
-        class="rounded-xl border p-3 space-y-2.5"
+        class="rounded-xl border p-2.5 space-y-2"
         :class="isDark ? 'bg-[#1a163b] border-[#2e2960]' : 'bg-slate-50 border-slate-200'"
       >
         <div class="flex items-center justify-between gap-2">
@@ -240,38 +240,38 @@ const achievements = computed(() => {
 
       <!-- 底部跨栏：成就徽章墙 -->
       <div
-        class="md:col-span-2 rounded-xl border p-3"
+        class="md:col-span-2 rounded-xl border p-2.5"
         :class="isDark ? 'bg-[#1a163b] border-[#2e2960]' : 'bg-slate-50 border-slate-200'"
       >
-        <div class="text-xs font-semibold mb-2 flex items-center justify-between">
+        <div class="text-xs font-semibold mb-1.5 flex items-center justify-between">
           <span class="inline-flex items-center gap-1.5">
-            <span class="i-lucide-award w-3.5 h-3.5 text-amber-400" />
+            <span class="i-lucide-award w-3.5 h-3.5 text-amber-500" />
             算力成就墙
           </span>
-          <Badge variant="secondary">
+          <Badge variant="primary">
             已解锁 {{ achievements.filter((a) => a.unlocked).length }} / {{ achievements.length }}
           </Badge>
         </div>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
           <Tooltip v-for="a in achievements" :key="a.name" :content="a.desc">
             <div
-              class="rounded-lg border p-2 text-center transition-all cursor-default"
+              class="rounded-lg border p-1.5 text-center transition-all cursor-default"
               :class="
                 a.unlocked
                   ? isDark
-                    ? 'bg-indigo-500/15 border-indigo-400/50 text-slate-100'
-                    : 'bg-indigo-50 border-indigo-300 text-slate-900'
+                    ? 'bg-gradient-to-b from-indigo-500/25 to-violet-500/10 border-indigo-400/60 text-slate-100 shadow-sm'
+                    : 'bg-gradient-to-b from-indigo-50 to-white border-indigo-300 text-slate-900 shadow-xs'
                   : isDark
                     ? 'bg-[#14112e] border-[#24204a] opacity-40'
-                    : 'bg-slate-100 border-slate-200 opacity-45'
+                    : 'bg-slate-100/70 border-slate-200 opacity-50'
               "
             >
               <span
-                :class="[a.icon, a.unlocked ? 'text-amber-400' : 'text-slate-400']"
+                :class="[a.icon, a.unlocked ? 'text-amber-500' : 'text-slate-400']"
                 class="w-4 h-4 mx-auto block"
               />
-              <div class="text-[11px] font-semibold mt-1 truncate">{{ a.name }}</div>
-              <div class="text-[9px] opacity-70 truncate mt-0.5">{{ a.desc }}</div>
+              <div class="text-[11px] font-semibold mt-0.5 leading-tight">{{ a.name }}</div>
+              <div class="text-[9px] opacity-75 leading-tight mt-0.5">{{ a.desc }}</div>
             </div>
           </Tooltip>
         </div>

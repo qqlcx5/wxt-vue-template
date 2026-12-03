@@ -13,6 +13,9 @@ const DEFAULT_QODER_SETTINGS: QoderSettings = {
   badgeMode: 'today',
   dailyWarningThreshold: 8000,
   showFloatingOnQoder: true,
+  currency: 'credits',
+  dayStartHour: 0,
+  numberUnit: 'en',
 };
 
 function formatBadgeText(val: number): string {
@@ -55,7 +58,11 @@ async function updateQoderBadge(data: QoderDashboardData, settings: QoderSetting
 }
 
 async function syncQoderDashboard(range: TimeRangeKey = '30d', includeHeatmap = true) {
-  const data = await fetchQoderDashboard(range, { includeHeatmap });
+  const settings = await getQoderSettings();
+  const data = await fetchQoderDashboard(range, {
+    includeHeatmap,
+    dayStartHour: settings.dayStartHour,
+  });
   const cacheRes = await browser.storage.local.get(QODER_CACHE_KEY);
   const cacheMap = (cacheRes[QODER_CACHE_KEY] || {}) as Record<string, QoderDashboardData>;
   cacheMap[range] = data;
@@ -80,7 +87,6 @@ async function syncQoderDashboard(range: TimeRangeKey = '30d', includeHeatmap = 
   };
   await browser.storage.local.set({ [QODER_ACCOUNTS_KEY]: accMap });
 
-  const settings = await getQoderSettings();
   await updateQoderBadge(data, settings);
   return data;
 }

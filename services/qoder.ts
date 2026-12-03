@@ -286,8 +286,9 @@ function buildDaySnapshot(
   label: string,
   histories: QoderUsageHistoryItem[],
   elapsedMsToday: number,
+  dayStartHour = 0,
 ): QoderDaySnapshot {
-  const dayStartMs = dayjs(date).startOf('day').valueOf();
+  const dayStartMs = dayjs(date).startOf('day').add(dayStartHour, 'hour').valueOf();
   let sameTimeCredits = 0;
   for (const item of histories) {
     const ts = item.begin_at || item.time || 0;
@@ -336,7 +337,7 @@ function buildDaySnapshot(
 
 export async function fetchQoderDashboard(
   range: TimeRangeKey = '30d',
-  options: { includeHeatmap?: boolean } = {},
+  options: { includeHeatmap?: boolean; dayStartHour?: number } = {},
 ): Promise<QoderDashboardData> {
   // 1. 先获取当前登录用户信息
   const user = await fetchQoderJson<QoderUser>('/api/v1/me');
@@ -379,27 +380,30 @@ export async function fetchQoderDashboard(
   const recentHistories = todayHistories.status === 'fulfilled' ? todayHistories.value : [];
   const heatmap = heatmapRes.status === 'fulfilled' ? heatmapRes.value : undefined;
 
-  // 3. 按 今天 / 昨天 / 前天 分桶聚合（含同刻对齐值）
-  const todayStr = dayjs().format('YYYY-MM-DD');
-  const yesterdayStr = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
-  const dayBeforeStr = dayjs().subtract(2, 'day').format('YYYY-MM-DD');
-  const elapsedMsToday = Date.now() - dayjs().startOf('day').valueOf();
+  // 3. 按 今天 / 昨天 / 前天 分桶聚合（支持自定义 dayStartHour 日界线与同刻对齐）
+  const dayStartHour = Math.max(0, Math.min(6, options.dayStartHour ?? 0));
+  const logicalNow = dayjs().subtract(dayStartHour, 'hour');
+  const todayStr = logicalNow.format('YYYY-MM-DD');
+  const yesterdayStr = logicalNow.subtract(1, 'day').format('YYYY-MM-DD');
+  const dayBeforeStr = logicalNow.subtract(2, 'day').format('YYYY-MM-DD');
+  const logicalTodayStartMs = logicalNow.startOf('day').add(dayStartHour, 'hour').valueOf();
+  const elapsedMsToday = Math.max(0, Date.now() - logicalTodayStartMs);
 
   const bucketToday: QoderUsageHistoryItem[] = [];
   const bucketYesterday: QoderUsageHistoryItem[] = [];
   const bucketDayBefore: QoderUsageHistoryItem[] = [];
 
   for (const item of recentHistories) {
-    const dStr = dayjs(item.begin_at || item.time).format('YYYY-MM-DD');
+    const dStr = dayjs(item.begin_at || item.time).subtract(dayStartHour, 'hour').format('YYYY-MM-DD');
     if (dStr === todayStr) bucketToday.push(item);
     else if (dStr === yesterdayStr) bucketYesterday.push(item);
     else if (dStr === dayBeforeStr) bucketDayBefore.push(item);
   }
 
   const daySnapshots: Record<DayOffsetKey, QoderDaySnapshot> = {
-    today: buildDaySnapshot('today', todayStr, '今天', bucketToday, elapsedMsToday),
-    yesterday: buildDaySnapshot('yesterday', yesterdayStr, '昨天', bucketYesterday, elapsedMsToday),
-    'day-before': buildDaySnapshot('day-before', dayBeforeStr, '前天', bucketDayBefore, elapsedMsToday),
+    today: buildDaySnapshot('today', todayStr, '今天', bucketToday, elapsedMsToday, dayStartHour),
+    yesterday: buildDaySnapshot('yesterday', yesterdayStr, '昨天', bucketYesterday, elapsedMsToday, dayStartHour),
+    'day-before': buildDaySnapshot('day-before', dayBeforeStr, '前天', bucketDayBefore, elapsedMsToday, dayStartHour),
   };
 
   const todaySnap = daySnapshots.today;

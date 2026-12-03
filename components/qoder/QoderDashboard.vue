@@ -5,9 +5,17 @@ import dayjs from 'dayjs';
 import { sendToBackground } from '@/utils/messaging';
 import { browser } from 'wxt/browser';
 import {
+  AccordionItem,
+  AccordionRoot,
   Badge,
   Button,
   Checkbox,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
   DropdownMenu,
   Empty,
   Input,
@@ -49,6 +57,7 @@ const activeRange = ref<TimeRangeKey>('30d');
 const activeTab = ref<ChartTabKey>('daily');
 const selectedDay = ref<DayOffsetKey>('today');
 const displayCurrency = ref<DisplayCurrency>('credits');
+const numberUnit = ref<'en' | 'zh'>('en');
 const chartStyle = ref<'line' | 'bar'>('line');
 const autoRefreshStr = ref('15');
 const privacyMode = ref(false);
@@ -67,11 +76,12 @@ const refreshIntervalOptions = [
   { value: '0', label: '手动', icon: 'i-lucide-hand' },
 ];
 
-async function handleAutoRefreshChange(val: string) {
-  autoRefreshStr.value = val;
+async function handleAutoRefreshChange(val: any) {
+  const next = String(val ?? '15');
+  autoRefreshStr.value = next;
   try {
-    await sendToBackground('qoder-update-settings', { autoRefreshMinutes: Number(val) });
-    triggerToast(val === '0' ? '已切换为手动抓取' : `已设置每 ${val} 分钟自动同步`, 'info');
+    await sendToBackground('qoder-update-settings', { autoRefreshMinutes: Number(next) });
+    triggerToast(next === '0' ? '已切换为手动抓取' : `已设置每 ${next} 分钟自动同步`, 'info');
   } catch {}
 }
 
@@ -262,6 +272,45 @@ const currentStreak = computed(() => {
   return streak;
 });
 
+// 一句话人话诊断摘要
+const plainSummary = computed(() => {
+  const d = dashboard.value;
+  if (!d) return null;
+  const kpi = d.kpi;
+  const cny = (kpi.todayCredits * USD_PER_CREDIT * CNY_PER_USD).toFixed(2);
+  const tokStr = formatTokens(kpi.todayTokens);
+  const parts: string[] = [
+    `今日已用 ${Math.round(kpi.todayCredits)} 积分（处理 ${tokStr} Token，约合 ¥${cny}）`,
+  ];
+
+  if (sameTimeVsYesterdayPct.value !== null) {
+    const pct = Math.round(sameTimeVsYesterdayPct.value);
+    if (pct > 5) parts.push(`比昨天同一时间多花 ${pct}%`);
+    else if (pct < -5) parts.push(`比昨天同一时间省了 ${Math.abs(pct)}%`);
+    else parts.push(`与昨天同一时间持平`);
+  }
+
+  let advice = '';
+  let tone: 'ok' | 'warn' | 'danger' = 'ok';
+
+  if (kpi.isPoolConstrained && kpi.orgPool) {
+    tone = 'danger';
+    advice = `团队共享池已用 ${kpi.orgPool.usage_percentage}%（仅剩 ${Math.round(kpi.orgPool.remaining_value)} 积分），当前实际可用受团队池限制。`;
+  } else if (kpi.projectedExhaustDate) {
+    tone = kpi.burnRate > 1.5 ? 'danger' : 'warn';
+    advice = `按近 7 天工作日速度（安全线的 ${kpi.burnRate.toFixed(1)} 倍），预计 ${kpi.projectedExhaustDate} 用完，建议日常改用轻量模型。`;
+  } else {
+    tone = 'ok';
+    advice = `配速健康，预计本周期末还可结余约 ${Math.max(0, Math.round(kpi.projectedSurplus))} 积分，可放心使用。`;
+  }
+
+  return {
+    headline: `${parts.join('，')}。`,
+    advice,
+    tone,
+  };
+});
+
 async function loadData(range = activeRange.value, forceFetch = true) {
   loading.value = true;
   errorMsg.value = '';
@@ -275,6 +324,8 @@ async function loadData(range = activeRange.value, forceFetch = true) {
       }
       if (cached?.settings) {
         autoRefreshStr.value = String(cached.settings.autoRefreshMinutes ?? 15);
+        displayCurrency.value = cached.settings.currency ?? 'credits';
+        numberUnit.value = cached.settings.numberUnit ?? 'en';
       }
     }
 
@@ -327,15 +378,25 @@ function formatNum(val: number | undefined, decimals = 0): string {
   return String(Math.round(val));
 }
 
-function cycleCurrency() {
+async function cycleCurrency() {
   const order: DisplayCurrency[] = ['credits', 'usd', 'cny'];
   const idx = order.indexOf(displayCurrency.value);
-  displayCurrency.value = order[(idx + 1) % order.length] ?? 'credits';
+  const next = order[(idx + 1) % order.length] ?? 'credits';
+  displayCurrency.value = next;
+  try {
+    await sendToBackground('qoder-update-settings', { currency: next });
+  } catch {}
 }
 
 function formatTokens(tokens: number): string {
+  if (numberUnit.value === 'zh') {
+    if (tokens >= 100_000_000) return `${(tokens / 100_000_000).toFixed(2)}亿`;
+    if (tokens >= 10_000) return `${(tokens / 10_000).toFixed(1)}万`;
+    return String(tokens);
+  }
+  if (tokens >= 1_000_000_000) return `${(tokens / 1_000_000_000).toFixed(2)}B`;
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(2)}M`;
-  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}k`;
+  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`;
   return String(tokens);
 }
 
@@ -478,14 +539,14 @@ onMounted(() => {
       :class="[
         isDark ? 'bg-[#100e24] text-slate-100' : 'bg-[#f4f5f9] text-slate-900',
         mode === 'popup'
-          ? 'w-[780px] min-h-[540px] p-4'
+          ? 'w-[780px] max-w-full overflow-x-hidden p-3.5'
           : mode === 'sidepanel'
-            ? 'w-full min-h-screen p-3'
+            ? 'w-full min-h-screen overflow-x-hidden p-3'
             : 'w-full max-w-6xl mx-auto p-6',
       ]"
     >
       <!-- 顶部标题栏 -->
-      <header class="flex items-center justify-between gap-2 mb-3">
+      <header class="flex items-center justify-between gap-2 mb-2.5">
         <div class="flex items-center gap-2 min-w-0">
           <div
             class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -534,6 +595,61 @@ onMounted(() => {
               {{ displayCurrency === 'credits' ? 'CR' : displayCurrency === 'usd' ? '$ USD' : '¥ CNY' }}
             </Button>
           </Tooltip>
+          <DialogRoot>
+            <Tooltip content="指标与算法说明">
+              <DialogTrigger as-child>
+                <Button variant="secondary" size="icon" icon="i-lucide-help-circle" class="!h-7 !w-7 !rounded-lg" />
+              </DialogTrigger>
+            </Tooltip>
+            <DialogContent class="!max-w-lg !p-5 max-h-[85vh] overflow-y-auto">
+              <DialogTitle class="text-sm font-bold flex items-center gap-2">
+                <span class="i-lucide-book-open-text w-4 h-4 text-indigo-400" />
+                指标口径与 Token 计算说明
+              </DialogTitle>
+              <DialogDescription class="text-[11px] opacity-70 mt-1">
+                所有数据均实时来自 Qoder 账号接口，以下为各数值的具体含义与算法说明。
+              </DialogDescription>
+
+              <AccordionRoot
+                type="single"
+                default-value="token-vs-credits"
+                collapsible
+                class="w-full rounded-xl border border-black/5 dark:border-white/10 overflow-hidden mt-3 text-xs"
+              >
+                <AccordionItem value="token-vs-credits" title="1. 为什么 Token 几千万，Credits 只有几十/几千？" icon="i-lucide-cpu">
+                  <div class="space-y-1.5 text-[11px] leading-relaxed opacity-85">
+                    <p><strong>Token（total_tokens）</strong>：单次请求处理的总上下文长度（系统提示词 + 代码上下文 + 历史对话 + 输出）。Agent 编程每轮都会重传上下文，单次常达 20–30 万 Token，多次累计轻松破千万。</p>
+                    <p><strong>Credits（积分）</strong>：Qoder 最终扣费的计价单位。不同模型单价差异很大（如轻量模型约 0.4 cr/次，旗舰模型可达 10–70 cr/次）。</p>
+                    <p><strong>汇率折算</strong>：按 1 Credit ≈ $0.0132、1 USD = 7.25 CNY 折算参考金额。</p>
+                  </div>
+                </AccordionItem>
+
+                <AccordionItem value="kpi-formulas" title="2. 顶部 6 张 KPI 卡片怎么算？" icon="i-lucide-layout-grid">
+                  <div class="space-y-1.5 text-[11px] leading-relaxed opacity-85">
+                    <p><strong>当日消耗 & 同刻环比</strong>：按你设置的「一天从几点开始」累加今日明细 Credits；旁边百分比为「今天截至当前时刻」对比「昨天同一时刻」的公平环比。</p>
+                    <p><strong>有效剩余量（同心双环）</strong>：取 min(个人剩余, 团队共享池剩余)。外环为个人剩余%，内环为团队池剩余%，防止个人有余但团队池见底的假象。</p>
+                    <p><strong>余下日均 & 燃烧率（Nx）</strong>：安全日均 = 有效剩余 ÷ 周期剩余工作日（跳过周末）。燃烧率 = 近7天活跃工作日日均 ÷ 安全日均，大于 1.0x 表示照当前速度将提前耗尽。</p>
+                    <p><strong>日中位数 / 日均</strong>：剔除零消耗日后的统计，排除极端大单天对均值的干扰。</p>
+                    <p><strong>资源包子弹图</strong>：青色竖线代表「周期已过时间比例（时序%）」，用于对比消耗是否超前。</p>
+                  </div>
+                </AccordionItem>
+
+                <AccordionItem value="efficiency-metrics" title="3. 性价比、吞吐速度与异常标红规则" icon="i-lucide-gauge">
+                  <div class="space-y-1.5 text-[11px] leading-relaxed opacity-85">
+                    <p><strong>tok/cr（性价比）</strong>：模型总 Token ÷ 总 Credits，代表每花 1 积分能买到多少 Token，越高越省钱。</p>
+                    <p><strong>tok/s（端到端吞吐）</strong>：总 Token ÷ 接口总耗时（finish_at - begin_at），包含上下文加载与工具调用时间。</p>
+                    <p><strong>异常标红</strong>：单次消耗 ≥ 25 Credits，或相邻两次间隔 ≤ 15 秒且均 ≥ 5 Credits（疑似空转连发）时自动标红提醒。</p>
+                  </div>
+                </AccordionItem>
+              </AccordionRoot>
+
+              <div class="flex justify-end mt-4">
+                <DialogClose as-child>
+                  <Button variant="primary" size="sm">我知道了</Button>
+                </DialogClose>
+              </div>
+            </DialogContent>
+          </DialogRoot>
           <DropdownMenu :groups="workspaceMenuGroups">
             <template #trigger>
               <Button variant="secondary" size="icon" icon="i-lucide-layout-grid" class="!h-7 !w-7 !rounded-lg" />
@@ -561,7 +677,7 @@ onMounted(() => {
       </header>
 
       <!-- 时间范围 SegmentedControl + 操作按钮 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <SegmentedControl v-model="activeRange" :options="timeRangeOptions" class="!w-auto" />
 
         <div class="flex items-center gap-2">
@@ -626,46 +742,49 @@ onMounted(() => {
       <!-- 6 个核心 KPI 指标卡片 -->
       <div
         v-else
-        class="grid gap-2 mb-3"
+        class="grid gap-2 mb-2.5"
         :class="mode === 'sidepanel' ? 'grid-cols-2' : 'grid-cols-3 sm:grid-cols-6'"
       >
         <!-- 1. 当日消耗 -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-between"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-between"
           :class="isDark ? 'bg-gradient-to-b from-[#2b2019] to-[#171433] border-amber-500/60' : 'bg-amber-50/70 border-amber-300'"
         >
-          <div class="flex items-center justify-center gap-1 leading-tight">
+          <Tooltip content="今日明细 Credits 累加；百分比为今天截至此刻 vs 昨天同一时刻的公平环比">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
+          <div class="flex items-center justify-center gap-1 leading-tight pr-2">
             <span class="text-lg font-bold font-mono text-amber-500">
               {{ formatNum(dashboard?.kpi.todayCredits) }}
             </span>
             <span
               v-if="sameTimeVsYesterdayPct !== null"
-              class="text-[10px] font-mono px-1 rounded"
+              class="text-[10px] font-mono px-1 rounded font-semibold"
               :class="
                 sameTimeVsYesterdayPct > 10
-                  ? 'bg-amber-500/20 text-amber-400'
+                  ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
                   : sameTimeVsYesterdayPct < -10
-                    ? 'bg-emerald-500/20 text-emerald-500'
-                    : 'bg-slate-500/15 text-slate-400'
+                    ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-slate-500/15 text-slate-500'
               "
             >
               {{ sameTimeVsYesterdayPct >= 0 ? '+' : '' }}{{ Math.round(sameTimeVsYesterdayPct) }}%
             </span>
           </div>
-          <div class="text-[10px] mt-0.5" :class="isDark ? 'text-amber-300/80' : 'text-amber-700'">
-            当日 {{ dashboard?.kpi.todayCalls ?? 0 }}次
+          <div class="text-[10px] mt-0.5 leading-snug" :class="isDark ? 'text-amber-300/90' : 'text-amber-700 font-medium'">
+            今日 {{ dashboard?.kpi.todayCalls ?? 0 }} 次调用
           </div>
-          <div v-if="dashboard?.daySnapshots" class="text-[10px] opacity-60 font-mono truncate">
+          <div v-if="dashboard?.daySnapshots" class="text-[10px] opacity-70 font-mono leading-snug">
             昨{{ formatNum(dashboard.daySnapshots.yesterday.credits) }} · 前{{ formatNum(dashboard.daySnapshots['day-before'].credits) }}
           </div>
-          <svg v-if="todaySparklinePath" viewBox="0 0 100 20" class="w-full h-3 mt-0.5 overflow-visible opacity-80">
-            <path :d="todaySparklinePath" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" />
+          <svg v-if="todaySparklinePath" viewBox="0 0 100 20" class="w-full h-2.5 mt-0.5 overflow-visible opacity-85">
+            <path :d="todaySparklinePath" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </div>
 
         <!-- 2. 有效剩余量（同心双环 + 燃尽 Sparkline） -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-between"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-between"
           :class="
             dashboard?.kpi.isPoolConstrained || (dashboard?.kpi.orgPool?.usage_percentage ?? 0) >= 90
               ? isDark
@@ -676,26 +795,29 @@ onMounted(() => {
                 : 'bg-white border-slate-200'
           "
         >
-          <div class="flex items-center justify-center gap-1.5">
+          <Tooltip content="真实有效可用额度 = min(个人剩余, 团队共享池剩余)；外环个人%，内环团队池%">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
+          <div class="flex items-center justify-center gap-1 pr-2">
             <svg viewBox="0 0 28 28" class="w-5 h-5 -rotate-90 shrink-0">
-              <circle cx="14" cy="14" r="11" fill="none" :stroke="isDark ? '#262152' : '#e2e8f0'" stroke-width="2.5" />
+              <circle cx="14" cy="14" r="11" fill="none" :stroke="isDark ? '#262152' : '#e0f2fe'" stroke-width="2.5" />
               <circle
                 cx="14"
                 cy="14"
                 r="11"
                 fill="none"
-                stroke="#818cf8"
+                stroke="#3b82f6"
                 stroke-width="2.5"
                 stroke-linecap="round"
                 :stroke-dasharray="`${(personalRemainingPct / 100) * 69.1} 69.1`"
               />
-              <circle cx="14" cy="14" r="7" fill="none" :stroke="isDark ? '#262152' : '#e2e8f0'" stroke-width="2.5" />
+              <circle cx="14" cy="14" r="7" fill="none" :stroke="isDark ? '#262152' : '#e0f2fe'" stroke-width="2.5" />
               <circle
                 cx="14"
                 cy="14"
                 r="7"
                 fill="none"
-                :stroke="orgPoolRemainingPct <= 10 ? '#fb7185' : '#22d3ee'"
+                :stroke="orgPoolRemainingPct <= 10 ? '#f43f5e' : '#06b6d4'"
                 stroke-width="2.5"
                 stroke-linecap="round"
                 :stroke-dasharray="`${(orgPoolRemainingPct / 100) * 44} 44`"
@@ -703,128 +825,174 @@ onMounted(() => {
             </svg>
             <span
               class="text-lg font-bold font-mono leading-tight"
-              :class="dashboard?.kpi.isPoolConstrained ? 'text-rose-400' : isDark ? 'text-indigo-200' : 'text-indigo-600'"
+              :class="dashboard?.kpi.isPoolConstrained ? 'text-rose-500' : isDark ? 'text-sky-300' : 'text-sky-600'"
             >
               {{ formatNum(dashboard?.kpi.effectiveRemainingCredits ?? dashboard?.kpi.remainingCredits) }}
             </span>
           </div>
-          <div class="text-[11px] truncate">
+          <div class="text-[10px] leading-snug mt-0.5">
             <template v-if="dashboard?.kpi.isPoolConstrained">
-              <span class="text-rose-400 font-semibold">受限池({{ dashboard.kpi.orgPool?.usage_percentage }}%)</span>
+              <span class="text-rose-500 font-semibold">受团队池限制 ({{ dashboard.kpi.orgPool?.usage_percentage }}%)</span>
             </template>
             <template v-else>
-              <span class="opacity-70">剩余量</span>
-              <span v-if="dashboard?.kpi.orgPool" class="ml-1 font-mono text-[10px] opacity-70">
-                · 池{{ dashboard.kpi.orgPool.usage_percentage }}%
+              <span class="opacity-80">实际可用</span>
+              <span v-if="dashboard?.kpi.orgPool" class="block font-mono text-[10px] text-sky-500 dark:text-sky-300">
+                团队池已用 {{ dashboard.kpi.orgPool.usage_percentage }}%
               </span>
             </template>
           </div>
-          <svg v-if="remainingSparklinePath" viewBox="0 0 100 20" class="w-full h-3 mt-0.5 overflow-visible opacity-75">
-            <path :d="remainingSparklinePath" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round" />
+          <svg v-if="remainingSparklinePath" viewBox="0 0 100 20" class="w-full h-2.5 mt-0.5 overflow-visible opacity-85">
+            <path :d="remainingSparklinePath" fill="none" stroke="#06b6d4" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </div>
 
         <!-- 3. 余下日均 + Burn Rate -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-center"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-center"
           :class="isDark ? 'bg-[#171433] border-[#292556]' : 'bg-white border-slate-200'"
         >
-          <div class="flex items-center justify-center gap-1 leading-tight">
+          <Tooltip content="有效剩余 ÷ 剩余工作日；Nx 为近7天活跃工作日日均 ÷ 安全日均，>1.0x 表示将提前耗尽">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
+          <div class="flex items-center justify-center gap-1 leading-tight pr-2">
             <span class="text-lg font-bold font-mono" :class="isDark ? 'text-indigo-200' : 'text-indigo-600'">
               {{ formatNum(dashboard?.kpi.remainingDailyAvg) }}
             </span>
             <span
               v-if="dashboard?.kpi.burnRate"
-              class="text-[10px] font-mono px-1 rounded"
+              class="text-[10px] font-mono px-1 rounded font-semibold"
               :class="
                 dashboard.kpi.burnRate > 1.3
-                  ? 'bg-rose-500/20 text-rose-400'
+                  ? 'bg-rose-500/20 text-rose-500 dark:text-rose-300'
                   : dashboard.kpi.burnRate > 1.0
-                    ? 'bg-amber-500/20 text-amber-400'
-                    : 'bg-emerald-500/20 text-emerald-500'
+                    ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                    : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
               "
             >
               {{ dashboard.kpi.burnRate.toFixed(1) }}x
             </span>
           </div>
-          <div class="text-[11px] mt-1 opacity-70 truncate">
+          <div class="text-[10px] mt-1 opacity-85 leading-snug">
             <template v-if="dashboard?.kpi.projectedExhaustDate">
-              预计 {{ dashboard.kpi.projectedExhaustDate }} 耗尽
+              每日安全线<br />预计 <strong class="text-rose-500">{{ dashboard.kpi.projectedExhaustDate }}</strong> 用完
             </template>
             <template v-else>
-              余下日均 ({{ dashboard?.kpi.remainingWorkdays ?? 0 }}工作日)
+              每日安全线<br />余 {{ dashboard?.kpi.remainingWorkdays ?? 0 }} 工作日
             </template>
           </div>
         </div>
 
         <!-- 4. 日中位数 -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-center"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-center"
           :class="isDark ? 'bg-[#171433] border-[#292556]' : 'bg-white border-slate-200'"
         >
+          <Tooltip content="所选时间段内有消耗日期的中位数，排除极端峰值天干扰">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
           <div class="text-lg font-bold font-mono leading-tight" :class="isDark ? 'text-indigo-200' : 'text-indigo-600'">
             {{ formatNum(dashboard?.kpi.dailyMedian) }}
           </div>
-          <div class="text-[11px] mt-1 opacity-70">日中位数</div>
+          <div class="text-[10px] mt-1 opacity-80 leading-snug">日常水位<br />(日中位数)</div>
         </div>
 
         <!-- 5. 日均 + 30天趋势 Sparkline -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-between"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-between"
           :class="isDark ? 'bg-[#171433] border-[#292556]' : 'bg-white border-slate-200'"
         >
+          <Tooltip content="所选时间段内有消耗日期的日均 Credits，下方微折线为每日走势">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
           <div class="text-lg font-bold font-mono leading-tight" :class="isDark ? 'text-indigo-200' : 'text-indigo-600'">
             {{ formatNum(dashboard?.kpi.dailyAvg) }}
           </div>
-          <div class="text-[11px] opacity-70">日均</div>
-          <svg v-if="dailySparklinePath" viewBox="0 0 100 20" class="w-full h-3 mt-0.5 overflow-visible opacity-75">
-            <path :d="dailySparklinePath" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-linecap="round" />
+          <div class="text-[10px] opacity-80 leading-snug">活跃日平均</div>
+          <svg v-if="dailySparklinePath" viewBox="0 0 100 20" class="w-full h-2.5 mt-0.5 overflow-visible opacity-85">
+            <path :d="dailySparklinePath" fill="none" stroke="#8b5cf6" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </div>
 
         <!-- 6. 资源包子弹图 -->
         <div
-          class="rounded-xl px-2.5 py-2 text-center border flex flex-col justify-between"
+          class="relative rounded-xl px-2 py-2 text-center border flex flex-col justify-between"
           :class="isDark ? 'bg-[#171433] border-[#292556]' : 'bg-white border-slate-200'"
         >
-          <div class="text-xs font-bold font-mono leading-tight" :class="isDark ? 'text-indigo-300' : 'text-indigo-600'">
+          <Tooltip content="子弹图：色条为实际已用比例，青色竖线为当前周期已过时间比例（时序%）">
+            <span class="i-lucide-help-circle w-3 h-3 absolute top-1.5 right-1.5 opacity-45 hover:opacity-100 cursor-help" />
+          </Tooltip>
+          <div class="text-[11px] font-bold font-mono leading-tight pr-2" :class="isDark ? 'text-indigo-300' : 'text-blue-600'">
             {{ formatNum(dashboard?.kpi.usedCredits) }}/{{ formatNum(dashboard?.kpi.limitCredits) }}
-            ({{ dashboard?.kpi.usagePercentage ?? 0 }}%)
+            <span class="block text-[10px]">({{ dashboard?.kpi.usagePercentage ?? 0 }}%)</span>
           </div>
-          <div class="relative w-full h-2.5 rounded-sm overflow-visible my-1 flex" :class="isDark ? 'bg-[#211d47]' : 'bg-slate-100'">
-            <div class="h-full w-[60%] rounded-l-sm" :class="isDark ? 'bg-indigo-950/70' : 'bg-slate-200/70'" />
-            <div class="h-full w-[25%]" :class="isDark ? 'bg-amber-950/40' : 'bg-amber-100/80'" />
-            <div class="h-full w-[15%] rounded-r-sm" :class="isDark ? 'bg-rose-950/50' : 'bg-rose-100/80'" />
+          <div class="relative w-full h-2.5 rounded-sm overflow-visible my-1 flex" :class="isDark ? 'bg-[#211d47]' : 'bg-slate-200/80'">
+            <div class="h-full w-[60%] rounded-l-sm" :class="isDark ? 'bg-indigo-950/70' : 'bg-emerald-200/70'" />
+            <div class="h-full w-[25%]" :class="isDark ? 'bg-amber-950/40' : 'bg-amber-200/70'" />
+            <div class="h-full w-[15%] rounded-r-sm" :class="isDark ? 'bg-rose-950/50' : 'bg-rose-200/80'" />
             <div
               class="absolute left-0 top-0.5 bottom-0.5 rounded-sm transition-all duration-500"
               :class="
                 (dashboard?.kpi.usagePercentage ?? 0) > (dashboard?.kpi.cycleElapsedPercentage ?? 0) + 15
-                  ? 'bg-amber-400'
-                  : 'bg-indigo-400'
+                  ? 'bg-amber-500'
+                  : 'bg-indigo-500'
               "
               :style="{ width: `${Math.min(100, dashboard?.kpi.usagePercentage ?? 0)}%` }"
             />
             <div
-              class="absolute -top-0.5 -bottom-0.5 w-[2px] bg-cyan-400 shadow-sm z-10"
+              class="absolute -top-0.5 -bottom-0.5 w-[2px] bg-cyan-500 shadow-sm z-10"
               :style="{ left: `calc(${Math.min(98, dashboard?.kpi.cycleElapsedPercentage ?? 0)}% - 1px)` }"
             />
           </div>
-          <div class="text-[10px] opacity-75 truncate font-mono">
-            {{ dashboard?.kpi.isOrgShared ? '资源包' : '套餐' }} · 时序 {{ dashboard?.kpi.cycleElapsedPercentage ?? 0 }}%
+          <div class="text-[10px] opacity-80 leading-snug">
+            已用 {{ dashboard?.kpi.usagePercentage ?? 0 }}% · 时间过 {{ dashboard?.kpi.cycleElapsedPercentage ?? 0 }}%
           </div>
+        </div>
+      </div>
+
+      <!-- 一句话人话诊断条 -->
+      <div
+        v-if="plainSummary"
+        class="mb-2.5 px-3 py-1.5 rounded-xl border flex items-start gap-2 text-xs leading-snug"
+        :class="
+          plainSummary.tone === 'danger'
+            ? isDark
+              ? 'bg-rose-500/12 border-rose-500/40 text-rose-200'
+              : 'bg-rose-50 border-rose-300 text-rose-800'
+            : plainSummary.tone === 'warn'
+              ? isDark
+                ? 'bg-amber-500/12 border-amber-500/40 text-amber-200'
+                : 'bg-amber-50 border-amber-300 text-amber-800'
+              : isDark
+                ? 'bg-indigo-500/12 border-indigo-500/35 text-indigo-200'
+                : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+        "
+      >
+        <span
+          :class="
+            plainSummary.tone === 'danger'
+              ? 'i-lucide-alert-octagon text-rose-400'
+              : plainSummary.tone === 'warn'
+                ? 'i-lucide-alert-triangle text-amber-400'
+                : 'i-lucide-sparkles text-indigo-400'
+          "
+          class="w-4 h-4 shrink-0 mt-0.5"
+        />
+        <div>
+          <span>{{ plainSummary.headline }}</span>
+          <span class="opacity-85">{{ plainSummary.advice }}</span>
         </div>
       </div>
 
       <!-- 主图表与明细卡片 -->
       <div
-        class="relative rounded-2xl border p-3.5 overflow-hidden"
+        class="relative rounded-2xl border p-3 overflow-hidden"
         :class="[
-          isDark ? 'bg-[#151230] border-[#292556]' : 'bg-white border-slate-200 shadow-sm',
+          isDark ? 'bg-[#151230] border-[#292556]' : 'bg-white border-slate-200/90 shadow-sm',
           loading ? 'qoder-border-beam' : '',
         ]"
       >
         <!-- 主视图切换 + 上下文控件 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <SegmentedControl v-model="activeTab" :options="chartTabOptions" class="!w-auto" />
 
           <div class="flex items-center gap-2.5">
@@ -1059,6 +1227,7 @@ onMounted(() => {
             :total-credits="activeDaySnapshot?.credits ?? 0"
             :total-tokens="activeDaySnapshot?.tokens ?? 0"
             :day-label="activeDaySnapshot?.label || '今日'"
+            :number-unit="numberUnit"
             :is-dark="isDark"
           />
         </div>
