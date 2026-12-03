@@ -2,11 +2,13 @@ import { browser } from 'wxt/browser';
 import { onExtensionMessage } from '@/utils/messaging';
 import { db } from '@/services/db';
 import { fetchQoderDashboard, QoderAuthError } from '@/services/qoder';
-import type { QoderAccountSnapshot, QoderDashboardData, QoderSettings, TimeRangeKey } from '@/types/qoder';
+import type { QoderAccountSnapshot, QoderAlertState, QoderDashboardData, QoderSavedCookie, QoderSettings, TimeRangeKey } from '@/types/qoder';
 
 const QODER_CACHE_KEY = 'qoder_dashboard_cache';
 const QODER_SETTINGS_KEY = 'qoder_settings';
 const QODER_ACCOUNTS_KEY = 'qoder_account_snapshots';
+const QODER_COOKIES_KEY = 'qoder_account_cookies';
+const QODER_ALERT_KEY = 'qoder_active_alert';
 
 const DEFAULT_QODER_SETTINGS: QoderSettings = {
   autoRefreshMinutes: 15,
@@ -16,6 +18,8 @@ const DEFAULT_QODER_SETTINGS: QoderSettings = {
   currency: 'credits',
   dayStartHour: 0,
   numberUnit: 'en',
+  enableSmartAlerts: true,
+  burnRateAlertMultiplier: 3,
 };
 
 function formatBadgeText(val: number): string {
@@ -41,19 +45,81 @@ async function updateQoderBadge(data: QoderDashboardData, settings: QoderSetting
         ? data.kpi.effectiveRemainingCredits ?? data.kpi.remainingCredits
         : data.kpi.todayCredits;
     const text = formatBadgeText(val);
+    const alertMult = settings.burnRateAlertMultiplier ?? 3;
     const isCritical =
       (data.kpi.orgPool?.usage_percentage ?? 0) >= 95 ||
       data.kpi.burnRate >= 1.5 ||
+      (data.finops?.velocityMultiplier ?? 0) >= alertMult ||
       (settings.dailyWarningThreshold > 0 && data.kpi.todayCredits >= settings.dailyWarningThreshold);
     const isWarning =
       (data.kpi.orgPool?.usage_percentage ?? 0) >= 85 ||
-      data.kpi.burnRate >= 1.1;
+      data.kpi.burnRate >= 1.1 ||
+      (data.finops?.velocityMultiplier ?? 0) >= alertMult * 0.7;
     await browser.action.setBadgeText({ text });
     await browser.action.setBadgeBackgroundColor({
       color: isCritical ? '#F43F5E' : isWarning ? '#F59E0B' : '#6366F1',
     });
   } catch (e) {
     console.warn('[Background] setBadge failed:', e);
+  }
+}
+
+async function captureQoderCookies(): Promise<QoderSavedCookie[]> {
+  const cookies = await browser.cookies.getAll({ domain: 'qoder.com' });
+  return cookies.map((c) => ({
+    name: c.name,
+    value: c.value,
+    domain: c.domain,
+    path: c.path || '/',
+    secure: Boolean(c.secure),
+    httpOnly: Boolean(c.httpOnly),
+    sameSite: c.sameSite,
+    expirationDate: c.expirationDate,
+  }));
+}
+
+async function restoreQoderCookies(savedCookies: QoderSavedCookie[]): Promise<void> {
+  const existing = await browser.cookies.getAll({ domain: 'qoder.com' });
+  await Promise.all(
+    existing.map((c) => {
+      const host = c.domain.replace(/^\./, '');
+      const url = `https://${host}${c.path || '/'}`;
+      return browser.cookies.remove({ url, name: c.name }).catch(() => {});
+    }),
+  );
+
+  const nowSec = Date.now() / 1000;
+  for (const c of savedCookies) {
+    if (c.expirationDate && c.expirationDate < nowSec) continue;
+    const isHostPrefix = c.name.startsWith('__Host-');
+    const host = c.domain.replace(/^\./, '') || 'qoder.com';
+    const path = isHostPrefix ? '/' : c.path || '/';
+    const url = `https://${host}${path}`;
+    const sameSite = c.sameSite === 'no_restriction' || c.sameSite === 'lax' || c.sameSite === 'strict'
+      ? c.sameSite
+      : undefined;
+    const secure = isHostPrefix || sameSite === 'no_restriction' ? true : c.secure;
+
+    const details: any = {
+      url,
+      name: c.name,
+      value: c.value,
+      path,
+      secure,
+      httpOnly: c.httpOnly,
+    };
+    if (!isHostPrefix && c.domain.startsWith('.')) {
+      details.domain = c.domain;
+    }
+    if (sameSite) {
+      details.sameSite = sameSite;
+    }
+    if (c.expirationDate) {
+      details.expirationDate = c.expirationDate;
+    }
+    await browser.cookies.set(details).catch((err) => {
+      console.warn('[Background] cookies.set skipped:', c.name, err?.message);
+    });
   }
 }
 
@@ -69,9 +135,21 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
   cacheMap._latest = data;
   await browser.storage.local.set({ [QODER_CACHE_KEY]: cacheMap });
 
-  // 按 userId 自动归档账号额度快照（用于多账号对比）
-  const accRes = await browser.storage.local.get(QODER_ACCOUNTS_KEY);
+  // 按 userId 自动归档账号额度快照与登录态 Cookie（用于多账号对比与一键免密切换）
+  const [accRes, cookieRes, currentCookies] = await Promise.all([
+    browser.storage.local.get(QODER_ACCOUNTS_KEY),
+    browser.storage.local.get(QODER_COOKIES_KEY),
+    captureQoderCookies().catch(() => [] as QoderSavedCookie[]),
+  ]);
   const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+  const cookieMap = (cookieRes[QODER_COOKIES_KEY] || {}) as Record<string, QoderSavedCookie[]>;
+
+  if (currentCookies.length > 0) {
+    cookieMap[data.user.id] = currentCookies;
+    await browser.storage.local.set({ [QODER_COOKIES_KEY]: cookieMap });
+  }
+  const hasSavedSession = (cookieMap[data.user.id]?.length ?? 0) > 0;
+
   accMap[data.user.id] = {
     userId: data.user.id,
     name: data.user.name || data.user.email,
@@ -84,10 +162,44 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
     limitCredits: data.kpi.limitCredits,
     usagePercentage: data.kpi.usagePercentage,
     updatedAt: data.fetchedAt,
+    hasSavedSession,
+    sessionSavedAt: hasSavedSession ? Date.now() : accMap[data.user.id]?.sessionSavedAt,
   };
   await browser.storage.local.set({ [QODER_ACCOUNTS_KEY]: accMap });
 
   await updateQoderBadge(data, settings);
+
+  // 低打扰智能告警评估（带 4 小时冷却期，避免反复骚扰）
+  if (settings.enableSmartAlerts !== false) {
+    const alertRes = await browser.storage.local.get(QODER_ALERT_KEY);
+    const prevAlert = alertRes[QODER_ALERT_KEY] as QoderAlertState | undefined;
+    const cooldownOk = !prevAlert?.triggeredAt || Date.now() - prevAlert.triggeredAt > 4 * 60 * 60 * 1000;
+    const alertMult = settings.burnRateAlertMultiplier ?? 3;
+    const vel = data.finops?.velocityMultiplier ?? 0;
+    const poolPct = data.kpi.orgPool?.usage_percentage ?? data.kpi.usagePercentage;
+
+    let nextAlert: QoderAlertState | null = null;
+    if (poolPct >= 90 || (settings.dailyWarningThreshold > 0 && data.kpi.todayCredits >= settings.dailyWarningThreshold)) {
+      nextAlert = {
+        triggeredAt: Date.now(),
+        level: 'critical',
+        title: poolPct >= 90 ? `额度池已使用 ${poolPct}%` : `今日消耗已达预警线`,
+        detail: `有效余量 ${Math.round(data.kpi.effectiveRemainingCredits)} cr，建议切换轻量模型或控制长上下文。`,
+      };
+    } else if (vel >= alertMult) {
+      nextAlert = {
+        triggeredAt: Date.now(),
+        level: 'warning',
+        title: `近 1 小时消耗速率达基线 ${vel.toFixed(1)}x`,
+        detail: data.finops?.actionHint || '当前调用速率显著高于近 7 日平均水平，请留意长会话上下文膨胀。',
+      };
+    }
+
+    if (nextAlert && cooldownOk) {
+      await browser.storage.local.set({ [QODER_ALERT_KEY]: nextAlert });
+    }
+  }
+
   return data;
 }
 
@@ -331,6 +443,144 @@ export default defineBackground(() => {
       await updateQoderBadge(latest, next);
     }
     return { success: true, settings: next };
+  });
+
+  onExtensionMessage('qoder-save-account-session', async () => {
+    try {
+      const data = await syncQoderDashboard('week', false);
+      const cookieRes = await browser.storage.local.get(QODER_COOKIES_KEY);
+      const cookieMap = (cookieRes[QODER_COOKIES_KEY] || {}) as Record<string, QoderSavedCookie[]>;
+      const count = cookieMap[data.user.id]?.length ?? 0;
+      return { success: true, userId: data.user.id, cookieCount: count };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : '请先在浏览器登录 qoder.com',
+      };
+    }
+  });
+
+  onExtensionMessage('qoder-switch-account', async (req) => {
+    try {
+      const [cookieRes, accRes] = await Promise.all([
+        browser.storage.local.get(QODER_COOKIES_KEY),
+        browser.storage.local.get(QODER_ACCOUNTS_KEY),
+      ]);
+      const cookieMap = (cookieRes[QODER_COOKIES_KEY] || {}) as Record<string, QoderSavedCookie[]>;
+      const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+      const targetCookies = cookieMap[req.userId];
+      if (!targetCookies?.length) {
+        return { success: false, error: '该账号尚未保存登录态，请先登录一次该账号', needsRelogin: true };
+      }
+
+      await restoreQoderCookies(targetCookies);
+      try {
+        const data = await syncQoderDashboard(req.range || 'week', true);
+        if (req.reloadTabs) {
+          const tabs = await browser.tabs.query({ url: 'https://qoder.com/*' });
+          await Promise.all(tabs.map((t) => (t.id ? browser.tabs.reload(t.id).catch(() => {}) : Promise.resolve())));
+        }
+        const freshAccRes = await browser.storage.local.get(QODER_ACCOUNTS_KEY);
+        const freshAccMap = (freshAccRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+        const accounts = Object.values(freshAccMap).sort((a, b) => b.updatedAt - a.updatedAt);
+        return { success: true, data, accounts };
+      } catch (err: any) {
+        const isAuth = err instanceof QoderAuthError || err?.name === 'QoderAuthError';
+        const existingAcc = accMap[req.userId];
+        if (isAuth && existingAcc) {
+          accMap[req.userId] = { ...existingAcc, hasSavedSession: false };
+          await browser.storage.local.set({ [QODER_ACCOUNTS_KEY]: accMap });
+        }
+        return {
+          success: false,
+          needsRelogin: isAuth,
+          error: isAuth ? '该账号登录态已过期，请重新登录一次以刷新凭证' : String(err?.message || err),
+        };
+      }
+    } catch (err: any) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+  onExtensionMessage('qoder-remove-account', async (req) => {
+    const [accRes, cookieRes] = await Promise.all([
+      browser.storage.local.get(QODER_ACCOUNTS_KEY),
+      browser.storage.local.get(QODER_COOKIES_KEY),
+    ]);
+    const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+    const cookieMap = (cookieRes[QODER_COOKIES_KEY] || {}) as Record<string, QoderSavedCookie[]>;
+    delete accMap[req.userId];
+    delete cookieMap[req.userId];
+    await Promise.all([
+      browser.storage.local.set({ [QODER_ACCOUNTS_KEY]: accMap }),
+      browser.storage.local.set({ [QODER_COOKIES_KEY]: cookieMap }),
+    ]);
+    const accounts = Object.values(accMap).sort((a, b) => b.updatedAt - a.updatedAt);
+    return { success: true, accounts };
+  });
+
+  onExtensionMessage('qoder-refresh-all-accounts', async () => {
+    const originalCookies = await captureQoderCookies().catch(() => [] as QoderSavedCookie[]);
+    const [accRes, cookieRes, cacheRes] = await Promise.all([
+      browser.storage.local.get(QODER_ACCOUNTS_KEY),
+      browser.storage.local.get(QODER_COOKIES_KEY),
+      browser.storage.local.get(QODER_CACHE_KEY),
+    ]);
+    const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+    const cookieMap = (cookieRes[QODER_COOKIES_KEY] || {}) as Record<string, QoderSavedCookie[]>;
+    const originalLatest = (cacheRes[QODER_CACHE_KEY] as Record<string, QoderDashboardData> | undefined)?._latest;
+    const originalUserId = originalLatest?.user?.id;
+
+    let refreshedCount = 0;
+    const failedNames: string[] = [];
+
+    try {
+      for (const acc of Object.values(accMap)) {
+        const saved = cookieMap[acc.userId];
+        if (!saved?.length) continue;
+        try {
+          await restoreQoderCookies(saved);
+          await syncQoderDashboard('week', false);
+          refreshedCount += 1;
+        } catch {
+          failedNames.push(acc.name);
+        }
+      }
+    } finally {
+      if (originalUserId && cookieMap[originalUserId]?.length) {
+        await restoreQoderCookies(cookieMap[originalUserId]);
+        await syncQoderDashboard('week', true).catch(() => {});
+      } else if (originalCookies.length > 0) {
+        await restoreQoderCookies(originalCookies);
+      }
+    }
+
+    const freshAccRes = await browser.storage.local.get(QODER_ACCOUNTS_KEY);
+    const freshAccMap = (freshAccRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+    const accounts = Object.values(freshAccMap).sort((a, b) => b.updatedAt - a.updatedAt);
+    return { success: true, accounts, refreshedCount, failedNames };
+  });
+
+  onExtensionMessage('qoder-prepare-add-account', async () => {
+    let savedPrevious = false;
+    try {
+      await syncQoderDashboard('week', false);
+      savedPrevious = true;
+    } catch {
+      // 当前可能本就未登录，直接清理本地 Cookie 打开登录页即可
+    }
+
+    const existing = await browser.cookies.getAll({ domain: 'qoder.com' });
+    await Promise.all(
+      existing.map((c) => {
+        const host = c.domain.replace(/^\./, '');
+        const url = `https://${host}${c.path || '/'}`;
+        return browser.cookies.remove({ url, name: c.name }).catch(() => {});
+      }),
+    );
+
+    await browser.tabs.create({ url: 'https://qoder.com/account/usage' });
+    return { success: true, savedPrevious };
   });
 
   onExtensionMessage('GET_CURRENT_TAB', async () => {

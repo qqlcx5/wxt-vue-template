@@ -32,6 +32,38 @@ export interface ExtensionProtocol {
     request: Partial<QoderSettings>;
     response: { success: boolean; settings: QoderSettings };
   };
+  'qoder-save-account-session': {
+    request: void;
+    response: { success: boolean; userId?: string; cookieCount?: number; error?: string };
+  };
+  'qoder-switch-account': {
+    request: { userId: string; range?: TimeRangeKey; reloadTabs?: boolean };
+    response: {
+      success: boolean;
+      data?: QoderDashboardData;
+      accounts?: QoderAccountSnapshot[];
+      error?: string;
+      needsRelogin?: boolean;
+    };
+  };
+  'qoder-remove-account': {
+    request: { userId: string };
+    response: { success: boolean; accounts: QoderAccountSnapshot[] };
+  };
+  'qoder-refresh-all-accounts': {
+    request: void;
+    response: {
+      success: boolean;
+      accounts: QoderAccountSnapshot[];
+      refreshedCount: number;
+      failedNames: string[];
+      error?: string;
+    };
+  };
+  'qoder-prepare-add-account': {
+    request: void;
+    response: { success: boolean; savedPrevious?: boolean; error?: string };
+  };
   // 基础系统与环境
   'get-current-tab': {
     request: void;

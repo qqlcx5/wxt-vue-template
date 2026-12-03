@@ -12,7 +12,15 @@ export type TimeRangeKey =
 
 export type DayOffsetKey = 'today' | 'yesterday' | 'day-before';
 
-export type ChartTabKey = 'daily' | 'burndown' | 'today-detail' | 'today-model' | 'today-trend' | 'heatmap' | 'insights';
+export type ChartTabKey =
+  | 'daily'
+  | 'burndown'
+  | 'today-detail'
+  | 'today-model'
+  | 'today-trend'
+  | 'heatmap'
+  | 'insights'
+  | 'finops';
 
 export type DisplayCurrency = 'credits' | 'usd' | 'cny';
 
@@ -259,6 +267,49 @@ export interface QoderDaySnapshot {
   hourly: QoderHourlyPoint[];
 }
 
+export interface QoderFinOpsGovernance {
+  resetMsLeft: number;
+  resetCountdownText: string;
+  dynamicDailyCalendarCredits: number;
+  dynamicDailyWorkdayCredits: number;
+  todayPaceRatio: number;
+  recent1hCredits: number;
+  baseline1hCredits: number;
+  velocityMultiplier: number;
+  avgTokensPerCall: number;
+  avgCreditsPerCall: number;
+  tokensPerCredit: number;
+  spikeVerdict: 'healthy' | 'high-output' | 'context-bloat' | 'idle';
+  spikeTitle: string;
+  spikeReason: string;
+  actionHint: string;
+  bloatedSessions: Array<{
+    sessionId: string;
+    shortId: string;
+    calls: number;
+    credits: number;
+    avgTokensPerCall: number;
+  }>;
+  unitEconomics: Array<{
+    model: string;
+    credits: number;
+    calls: number;
+    tokens: number;
+    avgCreditsPerCall: number;
+    tokensPerCredit: number;
+    costPer1MTokensUsd: number;
+    tokensPerSecond: number;
+  }>;
+}
+
+export interface QoderAlertState {
+  triggeredAt: number;
+  level: 'warning' | 'critical';
+  title: string;
+  detail: string;
+  dismissedAt?: number;
+}
+
 export interface QoderDashboardData {
   fetchedAt: number;
   range: TimeRangeKey;
@@ -274,6 +325,7 @@ export interface QoderDashboardData {
   todayTopSessions: QoderSessionStat[];
   todayHourly: QoderHourlyPoint[];
   heatmap?: QoderHeatmapResponse;
+  finops?: QoderFinOpsGovernance;
 }
 
 export interface QoderSettings {
@@ -284,6 +336,19 @@ export interface QoderSettings {
   currency: DisplayCurrency;
   dayStartHour: number; // 0..6
   numberUnit: 'en' | 'zh';
+  enableSmartAlerts?: boolean;
+  burnRateAlertMultiplier?: number;
+}
+
+export interface QoderSavedCookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  secure: boolean;
+  httpOnly: boolean;
+  sameSite?: string;
+  expirationDate?: number;
 }
 
 export interface QoderAccountSnapshot {
@@ -298,4 +363,6 @@ export interface QoderAccountSnapshot {
   limitCredits: number;
   usagePercentage: number;
   updatedAt: number;
+  hasSavedSession?: boolean;
+  sessionSavedAt?: number;
 }

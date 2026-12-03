@@ -7,6 +7,7 @@ import type {
   QoderDailyTrendResponse,
   QoderDashboardData,
   QoderDaySnapshot,
+  QoderFinOpsGovernance,
   QoderHeatmapResponse,
   QoderHourlyPoint,
   QoderJoinedOrg,
@@ -642,6 +643,107 @@ export async function fetchQoderDashboard(
     };
   });
 
+  // 9. 构建 FinOps 跨领域智能治理指标（重置倒计时、速率倍率、好/坏脉冲上下文效率诊断、单位经济性）
+  const nowMs = Date.now();
+  const resetMsLeft = Math.max(0, nextResetAt - nowMs);
+  const totalResetHours = Math.floor(resetMsLeft / (1000 * 60 * 60));
+  const resetDays = Math.floor(totalResetHours / 24);
+  const resetRemHours = totalResetHours % 24;
+  const resetMins = Math.floor((resetMsLeft % (1000 * 60 * 60)) / (1000 * 60));
+  const resetCountdownText =
+    resetMsLeft <= 0
+      ? '即将重置'
+      : resetDays > 0
+        ? `${resetDays}天 ${resetRemHours}小时`
+        : `${resetRemHours}小时 ${resetMins}分`;
+
+  const dynamicDailyCalendarCredits = effectiveRemainingCredits / Math.max(1, remainingCalendarDays);
+  const dynamicDailyWorkdayCredits = effectiveRemainingCredits / effectiveDivisor;
+  const todayPaceRatio = remainingDailyAvg > 0 ? todayCredits / remainingDailyAvg : 0;
+
+  const oneHourAgoMs = nowMs - 60 * 60 * 1000;
+  const recent1hCredits = todaySnap.histories
+    .filter((h) => (h.begin_at || h.time) >= oneHourAgoMs)
+    .reduce((sum, h) => sum + (h.credits || 0), 0);
+  const baseline1hCredits = Math.max(1, (workdayAvg7d || dailyAvg || 10) / 10);
+  const velocityMultiplier = recent1hCredits / baseline1hCredits;
+
+  const avgTokensPerCall = todayCalls > 0 ? todayTokens / todayCalls : 0;
+  const avgCreditsPerCall = todayCalls > 0 ? todayCredits / todayCalls : 0;
+  const tokensPerCredit = todayCredits > 0 ? todayTokens / todayCredits : 0;
+
+  const bloatedSessions = todayTopSessions
+    .filter((s) => s.calls >= 6 && s.tokens / Math.max(1, s.calls) >= 110_000)
+    .map((s) => ({
+      sessionId: s.sessionId,
+      shortId: s.shortId,
+      calls: s.calls,
+      credits: s.credits,
+      avgTokensPerCall: Math.round(s.tokens / Math.max(1, s.calls)),
+    }))
+    .slice(0, 4);
+
+  const flashPct = todayModelStats
+    .filter((m) => m.model.toLowerCase().includes('flash') || m.model.toLowerCase().includes('lite'))
+    .reduce((s, m) => s + m.percentage, 0);
+
+  let spikeVerdict: QoderFinOpsGovernance['spikeVerdict'] = 'healthy';
+  let spikeTitle = '消耗结构健康';
+  let spikeReason = '单次上下文长度与模型配比处于合理区间，无明显无效空转。';
+  let actionHint = '保持当前会话拆分与模型切换习惯即可。';
+
+  if (todayCalls === 0) {
+    spikeVerdict = 'idle';
+    spikeTitle = '今日暂未产生调用';
+    spikeReason = '当前逻辑日内尚无算力消耗记录。';
+    actionHint = '开始编码后将自动评估单位效率与上下文健康度。';
+  } else if (bloatedSessions.length > 0 || avgTokensPerCall >= 140_000) {
+    spikeVerdict = 'context-bloat';
+    spikeTitle = '疑似长上下文空转（坏脉冲）';
+    spikeReason = `今日单次调用均值 ${(avgTokensPerCall / 10000).toFixed(1)} 万 Token${
+      bloatedSessions.length > 0 ? `，发现 ${bloatedSessions.length} 个重型会话反复携带超长历史` : ''
+    }，大量积分消耗在重复输入上下文。`;
+    actionHint = '建议对已完成阶段性目标的任务开启新会话，或精简附加文件引用以立省 40%+ 积分。';
+  } else if (velocityMultiplier >= 2.2 || todayPaceRatio >= 1.4) {
+    spikeVerdict = 'high-output';
+    spikeTitle = '高强度推进中（良性脉冲）';
+    spikeReason = `近 1 小时速率达基线 ${velocityMultiplier.toFixed(1)}x，单次均值 ${(avgTokensPerCall / 10000).toFixed(1)} 万 Token，轻量模型占比 ${flashPct}%，属于高吞吐有效产出。`;
+    actionHint = '若持续高强度开发，可关注右侧燃尽预测或将常规问答切至轻量模型。';
+  }
+
+  const unitEconomics = [...todayModelStats]
+    .map((m) => ({
+      model: m.model,
+      credits: m.credits,
+      calls: m.calls,
+      tokens: m.tokens,
+      avgCreditsPerCall: m.avgCredits,
+      tokensPerCredit: m.tokensPerCredit,
+      costPer1MTokensUsd: m.tokens > 0 ? (m.credits / m.tokens) * 1_000_000 * 0.0132 : 0,
+      tokensPerSecond: m.tokensPerSecond,
+    }))
+    .sort((a, b) => b.tokensPerCredit - a.tokensPerCredit);
+
+  const finops: QoderFinOpsGovernance = {
+    resetMsLeft,
+    resetCountdownText,
+    dynamicDailyCalendarCredits,
+    dynamicDailyWorkdayCredits,
+    todayPaceRatio,
+    recent1hCredits,
+    baseline1hCredits,
+    velocityMultiplier,
+    avgTokensPerCall,
+    avgCreditsPerCall,
+    tokensPerCredit,
+    spikeVerdict,
+    spikeTitle,
+    spikeReason,
+    actionHint,
+    bloatedSessions,
+    unitEconomics,
+  };
+
   return {
     fetchedAt: Date.now(),
     range,
@@ -685,5 +787,6 @@ export async function fetchQoderDashboard(
     todayTopSessions,
     todayHourly,
     heatmap,
+    finops,
   };
 }

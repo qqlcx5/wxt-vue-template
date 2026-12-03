@@ -16,6 +16,8 @@ import {
   DialogRoot,
   DialogTitle,
   DialogTrigger,
+  DropdownMenu,
+  type DropdownGroup,
   Empty,
   Input,
   SegmentedControl,
@@ -29,13 +31,18 @@ import type {
   ChartTabKey,
   DayOffsetKey,
   DisplayCurrency,
+  QoderAccountSnapshot,
+  QoderAlertState,
   QoderDashboardData,
   QoderDaySnapshot,
+  QoderSettings,
   TimeRangeKey,
 } from '@/types/qoder';
 import QoderTrendChart, { type ChartPoint } from './QoderTrendChart.vue';
 import QoderBurndownChart from './QoderBurndownChart.vue';
+import QoderFinOpsPanel from './QoderFinOpsPanel.vue';
 import QoderHeatmap from './QoderHeatmap.vue';
+import QoderHourlyModelChart from './QoderHourlyModelChart.vue';
 import QoderInsightsPanel from './QoderInsightsPanel.vue';
 import QoderModelRings from './QoderModelRings.vue';
 
@@ -57,10 +64,101 @@ const selectedDay = ref<DayOffsetKey>('today');
 const displayCurrency = ref<DisplayCurrency>('credits');
 const numberUnit = ref<'en' | 'zh'>('en');
 const chartStyle = ref<'line' | 'bar'>('line');
+const hourlyViewMode = ref<'total' | 'model'>('total');
+const hourlyViewOptions = [
+  { value: 'total', label: '总计', icon: 'i-lucide-trending-up' },
+  { value: 'model', label: '分模型', icon: 'i-lucide-bar-chart-2' },
+];
 const autoRefreshStr = ref('15');
 const privacyMode = ref(false);
 const showPoints = ref(true);
 const showLabels = ref(true);
+const activeAlert = ref<QoderAlertState | null>(null);
+const alertMultiplier = ref(3);
+const savedAccounts = ref<QoderAccountSnapshot[]>([]);
+const switchingAccount = ref(false);
+
+async function switchAccountById(userId: string) {
+  if (!userId || userId === dashboard.value?.user?.id || switchingAccount.value) return;
+  switchingAccount.value = true;
+  try {
+    const res = await sendToBackground('qoder-switch-account', {
+      userId,
+      range: activeRange.value,
+      reloadTabs: true,
+    });
+    if (res?.success && res.data) {
+      dashboard.value = res.data;
+      if (res.accounts) savedAccounts.value = res.accounts;
+      triggerToast(`已切换账号：${res.data.user.name || res.data.user.email}`, 'success');
+    } else {
+      triggerToast(res?.error || '切换失败，请重新登录该账号', 'error');
+    }
+  } finally {
+    switchingAccount.value = false;
+  }
+}
+
+async function handlePrepareAddAccount() {
+  const res = await sendToBackground('qoder-prepare-add-account');
+  if (res?.success) {
+    triggerToast(
+      res.savedPrevious
+        ? '已托管原账号登录态，请在打开的页面登录新账号'
+        : '已打开登录页，请登录新账号后点击「抓取数据」',
+      'success',
+    );
+  }
+}
+
+async function handleRefreshAllAccountsFromHeader() {
+  switchingAccount.value = true;
+  try {
+    const res = await sendToBackground('qoder-refresh-all-accounts');
+    if (res?.success) {
+      savedAccounts.value = res.accounts;
+      triggerToast(`已轮询更新 ${res.refreshedCount} 个账号余额`, 'success');
+    }
+  } finally {
+    switchingAccount.value = false;
+  }
+}
+
+const accountMenuGroups = computed<DropdownGroup[]>(() => {
+  const currentId = dashboard.value?.user?.id;
+  const accountActions = savedAccounts.value
+    .filter((a) => a.hasSavedSession)
+    .map((a) => ({
+      label: `${a.name} · 余 ${Math.round(a.effectiveRemainingCredits)}`,
+      icon: a.userId === currentId ? 'i-lucide-check' : 'i-lucide-user',
+      disabled: a.userId === currentId || switchingAccount.value,
+      onSelect: () => switchAccountById(a.userId),
+    }));
+
+  const manageActions = [
+    {
+      label: '添加新账号（不退出原号）',
+      icon: 'i-lucide-user-plus',
+      onSelect: handlePrepareAddAccount,
+    },
+    ...(savedAccounts.value.filter((a) => a.hasSavedSession).length > 1
+      ? [
+          {
+            label: '轮询全部账号余额',
+            icon: 'i-lucide-refresh-cw',
+            onSelect: handleRefreshAllAccountsFromHeader,
+          },
+        ]
+      : []),
+    {
+      label: '多账号管理与设置',
+      icon: 'i-lucide-settings-2',
+      onSelect: () => sendToBackground('qoder-open-dashboard', { section: 'settings' }),
+    },
+  ];
+
+  return accountActions.length > 0 ? [{ actions: accountActions }, { actions: manageActions }] : [{ actions: manageActions }];
+});
 
 const chartStyleOptions = [
   { value: 'line', label: '', icon: 'i-lucide-trending-up' },
@@ -144,6 +242,7 @@ const chartTabOptions: Array<{ value: ChartTabKey; label: string }> = [
   { value: 'today-trend', label: '24h' },
   { value: 'heatmap', label: '热力图' },
   { value: 'insights', label: '洞察' },
+  { value: 'finops', label: 'FinOps' },
 ];
 
 const activeDaySnapshot = computed<QoderDaySnapshot | null>(() => {
@@ -591,11 +690,26 @@ watch(selectedDay, () => {
 });
 
 function handleStorageChanged(changes: Record<string, { oldValue?: any; newValue?: any }>, areaName: string) {
-  if (areaName !== 'local' || !changes.qoder_settings?.newValue) return;
+  if (areaName !== 'local') return;
+  if (changes.qoder_active_alert) {
+    activeAlert.value = changes.qoder_active_alert.newValue ?? null;
+  }
+  if (changes.qoder_account_snapshots?.newValue) {
+    const map = changes.qoder_account_snapshots.newValue as Record<string, QoderAccountSnapshot>;
+    savedAccounts.value = Object.values(map).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+  if (changes.qoder_dashboard_cache?.newValue?._latest) {
+    const latest = changes.qoder_dashboard_cache.newValue._latest as QoderDashboardData;
+    if (latest.user?.id && latest.user.id !== dashboard.value?.user?.id) {
+      dashboard.value = latest;
+    }
+  }
+  if (!changes.qoder_settings?.newValue) return;
   const next = changes.qoder_settings.newValue;
   const old = changes.qoder_settings.oldValue;
   if (next.currency) displayCurrency.value = next.currency;
   if (next.numberUnit) numberUnit.value = next.numberUnit;
+  if (next.burnRateAlertMultiplier !== undefined) alertMultiplier.value = Number(next.burnRateAlertMultiplier) || 3;
   if (next.autoRefreshMinutes !== undefined) {
     autoRefreshStr.value = String(next.autoRefreshMinutes);
   }
@@ -604,9 +718,26 @@ function handleStorageChanged(changes: Record<string, { oldValue?: any; newValue
   }
 }
 
-onMounted(() => {
+async function dismissAlert() {
+  if (!activeAlert.value) return;
+  const next = { ...activeAlert.value, dismissedAt: Date.now() };
+  activeAlert.value = next;
+  await browser.storage.local.set({ qoder_active_alert: next });
+}
+
+onMounted(async () => {
   loadData(activeRange.value, true);
   browser.storage.onChanged.addListener(handleStorageChanged);
+  const res = await browser.storage.local.get(['qoder_active_alert', 'qoder_settings', 'qoder_account_snapshots']);
+  if (res.qoder_active_alert) activeAlert.value = res.qoder_active_alert as QoderAlertState;
+  if (res.qoder_account_snapshots) {
+    const map = res.qoder_account_snapshots as Record<string, QoderAccountSnapshot>;
+    savedAccounts.value = Object.values(map).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+  const savedSettings = res.qoder_settings as Partial<QoderSettings> | undefined;
+  if (savedSettings?.burnRateAlertMultiplier) {
+    alertMultiplier.value = Number(savedSettings.burnRateAlertMultiplier) || 3;
+  }
 });
 
 onUnmounted(() => {
@@ -637,19 +768,39 @@ onUnmounted(() => {
             alt="Qoder"
           />
           <h1 class="text-base font-bold tracking-tight truncate">Qoder使用统计</h1>
-          <span
-            v-if="dashboard?.user"
-            class="text-[11px] px-2 py-0.5 rounded-full truncate max-w-[180px] transition-all"
-            :class="[
-              isDark ? 'bg-[#1d1a3f] text-indigo-300 border border-indigo-500/25' : 'bg-white text-indigo-700 border border-slate-200',
-              privacyMode ? 'blur-[3px] select-none' : '',
-            ]"
+          <DropdownMenu
+            v-if="dashboard?.user || savedAccounts.length > 0"
+            :groups="accountMenuGroups"
+            align="start"
           >
-            {{ dashboard.user.name || dashboard.user.email }}
-            <template v-if="dashboard.kpi.orgName"> · {{ dashboard.kpi.orgName }}</template>
-          </span>
+            <template #trigger>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full max-w-[200px] transition-all cursor-pointer border"
+                :class="[
+                  isDark
+                    ? 'bg-[#1d1a3f] text-indigo-300 border-indigo-500/25 hover:bg-[#25214f]'
+                    : 'bg-white text-indigo-700 border-slate-200 hover:bg-slate-50',
+                  privacyMode ? 'blur-[3px] select-none' : '',
+                ]"
+              >
+                <span
+                  :class="savedAccounts.filter((a) => a.hasSavedSession).length > 1 ? 'i-lucide-users' : 'i-lucide-user'"
+                  class="w-3 h-3 shrink-0"
+                />
+                <span class="truncate">
+                  {{ dashboard?.user ? (dashboard.user.name || dashboard.user.email) : '账号管理' }}
+                  <template v-if="dashboard?.kpi?.orgName"> · {{ dashboard.kpi.orgName }}</template>
+                </span>
+                <span class="i-lucide-chevron-down w-3 h-3 shrink-0 opacity-70" />
+              </button>
+            </template>
+          </DropdownMenu>
           <Badge v-if="currentStreak > 0" variant="warning" icon="i-lucide-flame" class="shrink-0 font-mono">
             {{ currentStreak }}天
+          </Badge>
+          <Badge v-if="dashboard?.finops" variant="secondary" icon="i-lucide-timer" class="shrink-0 font-mono hidden sm:inline-flex">
+            距重置 {{ dashboard.finops.resetCountdownText }}
           </Badge>
         </div>
 
@@ -1086,7 +1237,17 @@ onUnmounted(() => {
               class="!w-auto"
             />
 
-            <div v-if="activeTab === 'daily' || activeTab === 'today-trend'" class="flex items-center gap-2.5 text-xs">
+            <SegmentedControl
+              v-if="activeTab === 'today-trend'"
+              v-model="hourlyViewMode"
+              :options="hourlyViewOptions"
+              class="!w-auto"
+            />
+
+            <div
+              v-if="activeTab === 'daily' || (activeTab === 'today-trend' && hourlyViewMode === 'total')"
+              class="flex items-center gap-2.5 text-xs"
+            >
               <SegmentedControl v-model="chartStyle" :options="chartStyleOptions" class="!w-auto" />
               <label class="flex items-center gap-1.5 cursor-pointer select-none">
                 <Checkbox v-model="showPoints" />
@@ -1318,9 +1479,10 @@ onUnmounted(() => {
           />
         </div>
 
-        <!-- Tab 5: 24h 总量趋势 -->
+        <!-- Tab 5: 24h 总量趋势 / 分模型消耗图 -->
         <div v-else-if="activeTab === 'today-trend'">
           <QoderTrendChart
+            v-if="hourlyViewMode === 'total'"
             :points="hourlyChartPoints"
             :compare-points="yesterdayHourlyComparePoints"
             compare-label="昨日同刻"
@@ -1331,6 +1493,13 @@ onUnmounted(() => {
             :height="mode === 'popup' ? 225 : 280"
             :is-dark="isDark"
             mode="cumulative"
+          />
+          <QoderHourlyModelChart
+            v-else
+            :histories="activeDaySnapshot?.histories ?? []"
+            :height="mode === 'popup' ? 200 : 255"
+            :is-dark="isDark"
+            :currency="displayCurrency"
           />
         </div>
 
@@ -1348,6 +1517,19 @@ onUnmounted(() => {
         <!-- Tab 7: 趣味洞察 -->
         <div v-else-if="activeTab === 'insights' && dashboard">
           <QoderInsightsPanel :dashboard="dashboard" :is-dark="isDark" />
+        </div>
+
+        <!-- Tab 8: FinOps 智能治理 -->
+        <div v-else-if="activeTab === 'finops' && dashboard">
+          <QoderFinOpsPanel
+            :dashboard="dashboard"
+            :is-dark="isDark"
+            :currency="displayCurrency"
+            :number-unit="numberUnit"
+            :active-alert="activeAlert"
+            :alert-multiplier="alertMultiplier"
+            @dismiss-alert="dismissAlert"
+          />
         </div>
       </div>
 

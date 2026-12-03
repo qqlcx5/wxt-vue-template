@@ -27,6 +27,7 @@ export default defineConfig({
       'sidePanel',
       'contextMenus',
       'alarms',
+      'cookies',
     ],
     host_permissions: ['https://qoder.com/*'],
     commands: {
