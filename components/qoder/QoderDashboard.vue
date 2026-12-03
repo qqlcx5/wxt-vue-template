@@ -115,7 +115,12 @@ const modelFilter = ref<string>('ALL');
 const onlyAnomaly = ref(false);
 
 const timeRangeOptions: Array<{ value: TimeRangeKey; label: string }> = [
+  { value: 'yesterday', label: '昨天' },
+  { value: 'day-before', label: '前天' },
+  { value: 'week', label: '本周' },
+  { value: 'last-week', label: '上周' },
   { value: 'month', label: '本月' },
+  { value: 'last-month', label: '上月' },
   { value: '7d', label: '近7天' },
   { value: '30d', label: '近30天' },
   { value: '60d', label: '近60天' },
@@ -153,8 +158,8 @@ const workspaceMenuGroups: DropdownGroup[] = [
         onSelect: () => sendToBackground('open-sidepanel'),
       },
       {
-        label: '打开全屏看板与设置',
-        icon: 'i-lucide-sliders-horizontal',
+        label: '打开全屏看板',
+        icon: 'i-lucide-maximize-2',
         onSelect: () => handleOpenFullDashboard(),
       },
     ],
@@ -272,15 +277,84 @@ const currentStreak = computed(() => {
   return streak;
 });
 
-// 一句话人话诊断摘要
+// 一句话人话诊断摘要（在明细/模型/24h视图下随 今天/昨天/前天 动态闭环）
 const plainSummary = computed(() => {
   const d = dashboard.value;
   if (!d) return null;
   const kpi = d.kpi;
-  const cny = (kpi.todayCredits * USD_PER_CREDIT * CNY_PER_USD).toFixed(2);
+  const snaps = d.daySnapshots;
+  const isDayDrill =
+    activeTab.value === 'today-detail' || activeTab.value === 'today-model' || activeTab.value === 'today-trend';
+
+  // 若用户正在查看「昨天」或「前天」（无论从顶栏还是子Tab），给出该日的完整闭环账单与差额对比
+  if (
+    snaps &&
+    (activeRange.value === 'yesterday' ||
+      activeRange.value === 'day-before' ||
+      (isDayDrill && selectedDay.value !== 'today'))
+  ) {
+    const targetDayKey: DayOffsetKey =
+      activeRange.value === 'yesterday'
+        ? 'yesterday'
+        : activeRange.value === 'day-before'
+          ? 'day-before'
+          : selectedDay.value;
+    const snap = snaps[targetDayKey];
+    const usd = snap.credits * USD_PER_CREDIT;
+    const cny = usd * CNY_PER_USD;
+    const tokStr = formatTokens(snap.tokens);
+    const topModel = snap.modelStats[0];
+
+    let diffText = '';
+    if (targetDayKey === 'yesterday' && snaps['day-before']) {
+      const prev = snaps['day-before'];
+      const diffCr = snap.credits - prev.credits;
+      const diffCny = diffCr * USD_PER_CREDIT * CNY_PER_USD;
+      const diffTok = snap.tokens - prev.tokens;
+      const sign = diffCr >= 0 ? '多花' : '少花';
+      const pct = prev.credits > 0 ? `（${diffCr >= 0 ? '+' : ''}${Math.round((diffCr / prev.credits) * 100)}%）` : '';
+      diffText = `比前天${sign} ${Math.abs(Math.round(diffCr))} 积分（${diffCr >= 0 ? '+' : '-'}¥${Math.abs(diffCny).toFixed(2)}，Token ${diffTok >= 0 ? '+' : '-'}${formatTokens(Math.abs(diffTok))}${pct}）`;
+    } else if (targetDayKey === 'day-before' && snaps.yesterday) {
+      const next = snaps.yesterday;
+      const diffCr = snap.credits - next.credits;
+      const diffCny = diffCr * USD_PER_CREDIT * CNY_PER_USD;
+      const sign = diffCr >= 0 ? '多花' : '少花';
+      diffText = `比昨天${sign} ${Math.abs(Math.round(diffCr))} 积分（${diffCr >= 0 ? '+' : '-'}¥${Math.abs(diffCny).toFixed(2)}）`;
+    }
+
+    const modelText = topModel ? `主力模型 ${topModel.model}（占 ${topModel.percentage.toFixed(0)}%）。` : '';
+    return {
+      headline: `${snap.label}（${dayjs(snap.date).format('MM-DD')}）共消耗 ${Math.round(snap.credits)} 积分（${tokStr} Token，折合 ¥${cny.toFixed(2)} / $${usd.toFixed(2)}），共 ${snap.calls} 次；`,
+      advice: `${diffText}${diffText && modelText ? '，' : ''}${modelText}`,
+      tone: 'ok' as const,
+    };
+  }
+
+  // 若顶栏选择了 上周 / 本周 / 上月 / 本月 等区间，且不在默认近30天时，补充该区间汇总
+  if (activeRange.value === 'week' || activeRange.value === 'last-week' || activeRange.value === 'month' || activeRange.value === 'last-month') {
+    const labelMap: Record<string, string> = {
+      week: '本周',
+      'last-week': '上周',
+      month: '本月',
+      'last-month': '上月',
+    };
+    const rLabel = labelMap[activeRange.value] || '当前区间';
+    const rTotal = kpi.rangeTotalCredits;
+    const rUsd = rTotal * USD_PER_CREDIT;
+    const rCny = rUsd * CNY_PER_USD;
+    const peakInfo = kpi.peakDate ? `单日峰值 ${Math.round(kpi.peakCredits)}（${dayjs(kpi.peakDate).format('MM-DD')}）。` : '';
+    return {
+      headline: `${rLabel}累计消耗 ${Math.round(rTotal)} 积分（约合 ¥${rCny.toFixed(2)} / $${rUsd.toFixed(2)}），活跃日均 ${Math.round(kpi.dailyAvg)} 积分；`,
+      advice: `${peakInfo}当前剩余可用 ${Math.round(kpi.effectiveRemainingCredits)} 积分，${kpi.projectedExhaustDate ? `预计 ${kpi.projectedExhaustDate} 用完。` : `预计周期末结余 ${Math.max(0, Math.round(kpi.projectedSurplus))} 积分。`}`,
+      tone: kpi.isPoolConstrained ? ('danger' as const) : kpi.projectedExhaustDate ? ('warn' as const) : ('ok' as const),
+    };
+  }
+
+  const usd = kpi.todayCredits * USD_PER_CREDIT;
+  const cny = usd * CNY_PER_USD;
   const tokStr = formatTokens(kpi.todayTokens);
   const parts: string[] = [
-    `今日已用 ${Math.round(kpi.todayCredits)} 积分（处理 ${tokStr} Token，约合 ¥${cny}）`,
+    `今日已用 ${Math.round(kpi.todayCredits)} 积分（处理 ${tokStr} Token，约合 ¥${cny.toFixed(2)} / $${usd.toFixed(2)}）`,
   ];
 
   if (sameTimeVsYesterdayPct.value !== null) {
@@ -353,6 +427,19 @@ async function loadData(range = activeRange.value, forceFetch = true) {
 }
 
 watch(activeRange, (next) => {
+  if (next === 'yesterday') {
+    selectedDay.value = 'yesterday';
+    if (activeTab.value === 'daily' || activeTab.value === 'burndown') {
+      activeTab.value = 'today-trend';
+    }
+  } else if (next === 'day-before') {
+    selectedDay.value = 'day-before';
+    if (activeTab.value === 'daily' || activeTab.value === 'burndown') {
+      activeTab.value = 'today-trend';
+    }
+  } else {
+    selectedDay.value = 'today';
+  }
   loadData(next, true);
 });
 
@@ -487,6 +574,13 @@ function drillToSession(sessionId: string) {
   detailViewMode.value = 'list';
 }
 
+function jumpToDay(day: DayOffsetKey) {
+  selectedDay.value = day;
+  if (activeTab.value === 'daily' || activeTab.value === 'burndown' || activeTab.value === 'heatmap' || activeTab.value === 'insights') {
+    activeTab.value = 'today-detail';
+  }
+}
+
 function exportTodayCsv() {
   if (!activeDaySnapshot.value) return;
   const rows = [
@@ -539,14 +633,14 @@ onMounted(() => {
       :class="[
         isDark ? 'bg-[#100e24] text-slate-100' : 'bg-[#f4f5f9] text-slate-900',
         mode === 'popup'
-          ? 'w-[780px] max-w-full overflow-x-hidden p-3.5'
+          ? 'w-[800px] p-3'
           : mode === 'sidepanel'
-            ? 'w-full min-h-screen overflow-x-hidden p-3'
+            ? 'w-full min-h-screen p-3'
             : 'w-full max-w-6xl mx-auto p-6',
       ]"
     >
       <!-- 顶部标题栏 -->
-      <header class="flex items-center justify-between gap-2 mb-2.5">
+      <header class="flex items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2 min-w-0">
           <div
             class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -677,7 +771,7 @@ onMounted(() => {
       </header>
 
       <!-- 时间范围 SegmentedControl + 操作按钮 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <SegmentedControl v-model="activeRange" :options="timeRangeOptions" class="!w-auto" />
 
         <div class="flex items-center gap-2">
@@ -742,7 +836,7 @@ onMounted(() => {
       <!-- 6 个核心 KPI 指标卡片 -->
       <div
         v-else
-        class="grid gap-2 mb-2.5"
+        class="grid gap-2 mb-2"
         :class="mode === 'sidepanel' ? 'grid-cols-2' : 'grid-cols-3 sm:grid-cols-6'"
       >
         <!-- 1. 当日消耗 -->
@@ -774,8 +868,14 @@ onMounted(() => {
           <div class="text-[10px] mt-0.5 leading-snug" :class="isDark ? 'text-amber-300/90' : 'text-amber-700 font-medium'">
             今日 {{ dashboard?.kpi.todayCalls ?? 0 }} 次调用
           </div>
-          <div v-if="dashboard?.daySnapshots" class="text-[10px] opacity-70 font-mono leading-snug">
-            昨{{ formatNum(dashboard.daySnapshots.yesterday.credits) }} · 前{{ formatNum(dashboard.daySnapshots['day-before'].credits) }}
+          <div v-if="dashboard?.daySnapshots" class="text-[10px] opacity-75 font-mono leading-snug">
+            <button class="hover:text-amber-500 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-inherit font-inherit" @click="jumpToDay('yesterday')">
+              昨{{ formatNum(dashboard.daySnapshots.yesterday.credits) }}
+            </button>
+            ·
+            <button class="hover:text-amber-500 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-inherit font-inherit" @click="jumpToDay('day-before')">
+              前{{ formatNum(dashboard.daySnapshots['day-before'].credits) }}
+            </button>
           </div>
           <svg v-if="todaySparklinePath" viewBox="0 0 100 20" class="w-full h-2.5 mt-0.5 overflow-visible opacity-85">
             <path :d="todaySparklinePath" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" />
@@ -952,7 +1052,7 @@ onMounted(() => {
       <!-- 一句话人话诊断条 -->
       <div
         v-if="plainSummary"
-        class="mb-2.5 px-3 py-1.5 rounded-xl border flex items-start gap-2 text-xs leading-snug"
+        class="mb-2 px-3 py-1.5 rounded-xl border flex items-start gap-2 text-xs leading-snug"
         :class="
           plainSummary.tone === 'danger'
             ? isDark
@@ -985,14 +1085,14 @@ onMounted(() => {
 
       <!-- 主图表与明细卡片 -->
       <div
-        class="relative rounded-2xl border p-3 overflow-hidden"
+        class="relative rounded-2xl border p-2.5 overflow-hidden"
         :class="[
           isDark ? 'bg-[#151230] border-[#292556]' : 'bg-white border-slate-200/90 shadow-sm',
           loading ? 'qoder-border-beam' : '',
         ]"
       >
         <!-- 主视图切换 + 上下文控件 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <SegmentedControl v-model="activeTab" :options="chartTabOptions" class="!w-auto" />
 
           <div class="flex items-center gap-2.5">
@@ -1025,6 +1125,7 @@ onMounted(() => {
             :show-points="showPoints"
             :show-labels="showLabels"
             :chart-style="chartStyle"
+            :height="mode === 'popup' ? 225 : 280"
             :is-dark="isDark"
             mode="area"
           />
@@ -1038,6 +1139,7 @@ onMounted(() => {
             :burn-rate="dashboard?.kpi.burnRate ?? 0"
             :projected-exhaust-date="dashboard?.kpi.projectedExhaustDate"
             :projected-surplus="dashboard?.kpi.projectedSurplus ?? 0"
+            :height="mode === 'popup' ? 220 : 270"
             :is-dark="isDark"
           />
         </div>
@@ -1093,7 +1195,7 @@ onMounted(() => {
           <!-- 流水列表 -->
           <div
             v-if="detailViewMode === 'list'"
-            class="max-h-[260px] overflow-y-auto rounded-xl border"
+            class="max-h-[200px] overflow-y-auto rounded-xl border"
             :class="isDark ? 'border-[#292556]' : 'border-slate-200'"
           >
             <table class="w-full text-left text-xs">
@@ -1161,7 +1263,7 @@ onMounted(() => {
           <!-- 高耗能会话 Top 排行（点击可穿透至流水） -->
           <div
             v-else
-            class="max-h-[260px] overflow-y-auto rounded-xl border"
+            class="max-h-[200px] overflow-y-auto rounded-xl border"
             :class="isDark ? 'border-[#292556]' : 'border-slate-200'"
           >
             <table class="w-full text-left text-xs">
@@ -1228,6 +1330,7 @@ onMounted(() => {
             :total-tokens="activeDaySnapshot?.tokens ?? 0"
             :day-label="activeDaySnapshot?.label || '今日'"
             :number-unit="numberUnit"
+            :display-currency="displayCurrency"
             :is-dark="isDark"
           />
         </div>
@@ -1242,6 +1345,7 @@ onMounted(() => {
             :show-points="showPoints"
             :show-labels="showLabels"
             :chart-style="chartStyle"
+            :height="mode === 'popup' ? 225 : 280"
             :is-dark="isDark"
             mode="cumulative"
           />

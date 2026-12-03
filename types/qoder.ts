@@ -1,4 +1,14 @@
-export type TimeRangeKey = 'month' | '7d' | '30d' | '60d' | '90d';
+export type TimeRangeKey =
+  | 'yesterday'
+  | 'day-before'
+  | 'week'
+  | 'last-week'
+  | 'month'
+  | 'last-month'
+  | '7d'
+  | '30d'
+  | '60d'
+  | '90d';
 
 export type DayOffsetKey = 'today' | 'yesterday' | 'day-before';
 

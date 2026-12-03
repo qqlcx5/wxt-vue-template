@@ -120,6 +120,11 @@ async function saveSettings() {
 
 onMounted(() => {
   loadSettings();
+  if (window.location.hash === '#settings') {
+    setTimeout(() => {
+      document.getElementById('qoder-settings-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
+  }
 });
 </script>
 
@@ -132,7 +137,7 @@ onMounted(() => {
 
     <QoderDashboard mode="full" />
 
-    <div class="w-full max-w-6xl mx-auto px-6 pb-10 space-y-4">
+    <div id="qoder-settings-section" class="w-full max-w-6xl mx-auto px-6 pb-10 space-y-4">
       <!-- 多账号快照对比 -->
       <Card v-if="accounts.length > 0" title="已登录账号额度快照（自动存档）">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-1 text-xs">

@@ -307,6 +307,12 @@ export default defineBackground(() => {
     return { success: true };
   });
 
+  onExtensionMessage('qoder-open-dashboard', async (req) => {
+    const hash = req?.section === 'settings' ? '#settings' : '';
+    await browser.tabs.create({ url: browser.runtime.getURL(`/options.html${hash}`) });
+    return { success: true };
+  });
+
   onExtensionMessage('qoder-update-settings', async (patch) => {
     const current = await getQoderSettings();
     const next: QoderSettings = { ...current, ...(patch || {}) };

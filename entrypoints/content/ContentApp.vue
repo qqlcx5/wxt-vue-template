@@ -140,7 +140,7 @@ async function refreshUsage() {
 }
 
 function openFullDashboard() {
-  sendToBackground('OPEN_OPTIONS');
+  sendToBackground('qoder-open-dashboard', { section: 'top' });
 }
 
 const dockTransform = computed(() => {
@@ -252,7 +252,7 @@ onUnmounted(() => {
       <span :class="loading ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-refresh-cw'" class="w-3 h-3" />
     </button>
     <button
-      title="打开全屏看板"
+      title="放大全屏看板"
       class="w-5 h-5 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer border-0"
       @click="openFullDashboard"
     >

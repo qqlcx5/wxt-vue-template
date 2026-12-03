@@ -24,6 +24,10 @@ export interface ExtensionProtocol {
     request: void;
     response: { success: boolean };
   };
+  'qoder-open-dashboard': {
+    request: { section?: 'top' | 'settings' } | void;
+    response: { success: boolean };
+  };
   'qoder-update-settings': {
     request: Partial<QoderSettings>;
     response: { success: boolean; settings: QoderSettings };

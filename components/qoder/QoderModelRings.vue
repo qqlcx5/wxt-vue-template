@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import dayjs from 'dayjs';
 import { SegmentedControl } from '@/components/ui';
-import type { QoderModelStat, QoderSourceStat, QoderUsageHistoryItem } from '@/types/qoder';
+import type { DisplayCurrency, QoderModelStat, QoderSourceStat, QoderUsageHistoryItem } from '@/types/qoder';
 
 const props = withDefaults(
   defineProps<{
@@ -13,15 +13,27 @@ const props = withDefaults(
     totalTokens: number;
     dayLabel?: string;
     numberUnit?: 'en' | 'zh';
+    displayCurrency?: DisplayCurrency;
     isDark?: boolean;
   }>(),
   {
     histories: () => [],
     dayLabel: '今日',
     numberUnit: 'en',
+    displayCurrency: 'credits',
     isDark: true,
   },
 );
+
+function formatCreditsVal(credits: number): string {
+  if (props.displayCurrency === 'usd') {
+    return `$${(credits * 0.0132).toFixed(2)}`;
+  }
+  if (props.displayCurrency === 'cny') {
+    return `¥${(credits * 0.0132 * 7.25).toFixed(1)}`;
+  }
+  return credits.toFixed(1);
+}
 
 const PALETTE = ['#818cf8', '#22d3ee', '#34d399', '#f59e0b', '#fb7185', '#a78bfa'];
 
@@ -86,7 +98,7 @@ const rankedItems = computed(() => {
             ? formatTokens(s.tokens)
             : metricMode.value === 'calls'
               ? String(s.calls)
-              : s.credits.toFixed(1),
+              : formatCreditsVal(s.credits),
         tokensPerSecond: 0,
         avgDurationSec: 0,
       };
@@ -119,7 +131,7 @@ const rankedItems = computed(() => {
           ? formatTokens(m.tokens)
           : metricMode.value === 'calls'
             ? String(m.calls)
-            : m.credits.toFixed(1),
+            : formatCreditsVal(m.credits),
       tokensPerSecond: m.tokensPerSecond,
       avgDurationSec: m.avgDurationSec,
     };

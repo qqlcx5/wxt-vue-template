@@ -64,25 +64,59 @@ async function fetchQoderJson<T>(path: string): Promise<T> {
   }
 }
 
-export function getRangeBounds(range: TimeRangeKey): { startTime: number; endTime: number; days: number } {
-  const now = dayjs();
-  const endTime = now.endOf('day').valueOf();
+export function getRangeBounds(range: TimeRangeKey, dayStartHour = 0): { startTime: number; endTime: number; days: number } {
+  const now = dayjs().subtract(dayStartHour, 'hour');
+  const endOfToday = now.endOf('day').add(dayStartHour, 'hour').valueOf();
 
-  if (range === 'month') {
-    const start = now.startOf('month');
-    const days = now.diff(start, 'day') + 1;
-    return { startTime: start.valueOf(), endTime, days };
+  if (range === 'yesterday') {
+    const start = now.subtract(1, 'day').startOf('day').add(dayStartHour, 'hour');
+    const end = start.add(1, 'day').subtract(1, 'ms');
+    return { startTime: start.valueOf(), endTime: end.valueOf(), days: 1 };
   }
 
-  const dayMap: Record<Exclude<TimeRangeKey, 'month'>, number> = {
+  if (range === 'day-before') {
+    const start = now.subtract(2, 'day').startOf('day').add(dayStartHour, 'hour');
+    const end = start.add(1, 'day').subtract(1, 'ms');
+    return { startTime: start.valueOf(), endTime: end.valueOf(), days: 1 };
+  }
+
+  if (range === 'week') {
+    const dow = now.day(); // 0=周日
+    const monday = dow === 0 ? now.subtract(6, 'day').startOf('day') : now.subtract(dow - 1, 'day').startOf('day');
+    const days = now.diff(monday, 'day') + 1;
+    return { startTime: monday.add(dayStartHour, 'hour').valueOf(), endTime: endOfToday, days };
+  }
+
+  if (range === 'last-week') {
+    const dow = now.day();
+    const thisMonday = dow === 0 ? now.subtract(6, 'day').startOf('day') : now.subtract(dow - 1, 'day').startOf('day');
+    const lastMonday = thisMonday.subtract(7, 'day').add(dayStartHour, 'hour');
+    const lastSunday = thisMonday.add(dayStartHour, 'hour').subtract(1, 'ms');
+    return { startTime: lastMonday.valueOf(), endTime: lastSunday.valueOf(), days: 7 };
+  }
+
+  if (range === 'month') {
+    const start = now.startOf('month').add(dayStartHour, 'hour');
+    const days = now.diff(now.startOf('month'), 'day') + 1;
+    return { startTime: start.valueOf(), endTime: endOfToday, days };
+  }
+
+  if (range === 'last-month') {
+    const start = now.subtract(1, 'month').startOf('month');
+    const end = now.startOf('month').add(dayStartHour, 'hour').subtract(1, 'ms');
+    const days = end.diff(start, 'day') + 1;
+    return { startTime: start.add(dayStartHour, 'hour').valueOf(), endTime: end.valueOf(), days };
+  }
+
+  const dayMap: Record<'7d' | '30d' | '60d' | '90d', number> = {
     '7d': 7,
     '30d': 30,
     '60d': 60,
     '90d': 90,
   };
   const days = dayMap[range];
-  const startTime = now.subtract(days - 1, 'day').startOf('day').valueOf();
-  return { startTime, endTime, days };
+  const startTime = now.subtract(days - 1, 'day').startOf('day').add(dayStartHour, 'hour').valueOf();
+  return { startTime, endTime: endOfToday, days };
 }
 
 export function countWorkdaysBetween(startMs: number, endMs: number): { workdays: number; calendarDays: number } {
@@ -345,7 +379,8 @@ export async function fetchQoderDashboard(
     throw new QoderAuthError('未获取到 Qoder 用户信息，请先登录');
   }
 
-  const { startTime, endTime } = getRangeBounds(range);
+  const dayStartHour = Math.max(0, Math.min(6, options.dayStartHour ?? 0));
+  const { startTime, endTime } = getRangeBounds(range, dayStartHour);
 
   // 2. 并行拉取核心接口
   const [
@@ -381,7 +416,6 @@ export async function fetchQoderDashboard(
   const heatmap = heatmapRes.status === 'fulfilled' ? heatmapRes.value : undefined;
 
   // 3. 按 今天 / 昨天 / 前天 分桶聚合（支持自定义 dayStartHour 日界线与同刻对齐）
-  const dayStartHour = Math.max(0, Math.min(6, options.dayStartHour ?? 0));
   const logicalNow = dayjs().subtract(dayStartHour, 'hour');
   const todayStr = logicalNow.format('YYYY-MM-DD');
   const yesterdayStr = logicalNow.subtract(1, 'day').format('YYYY-MM-DD');
@@ -452,8 +486,8 @@ export async function fetchQoderDashboard(
     };
   });
 
-  // 如果趋势里没有今天，补上今天
-  if (dailySeries.length > 0 && !dailySeries.some((d) => d.date === todayStr)) {
+  // 如果包含今天且趋势里没有今天，补上今天（仅当查询区间覆盖到今天时）
+  if (endTime >= dayjs().startOf('day').valueOf() && dailySeries.length > 0 && !dailySeries.some((d) => d.date === todayStr)) {
     dailySeries.push({
       date: todayStr,
       shortDate: dayjs(todayStr).format('MM-DD'),
