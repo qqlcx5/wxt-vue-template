@@ -1,6 +1,89 @@
 import { browser } from 'wxt/browser';
 import { onExtensionMessage } from '@/utils/messaging';
 import { db } from '@/services/db';
+import { fetchQoderDashboard, QoderAuthError } from '@/services/qoder';
+import type { QoderAccountSnapshot, QoderDashboardData, QoderSettings, TimeRangeKey } from '@/types/qoder';
+
+const QODER_CACHE_KEY = 'qoder_dashboard_cache';
+const QODER_SETTINGS_KEY = 'qoder_settings';
+const QODER_ACCOUNTS_KEY = 'qoder_account_snapshots';
+
+const DEFAULT_QODER_SETTINGS: QoderSettings = {
+  autoRefreshMinutes: 15,
+  badgeMode: 'today',
+  dailyWarningThreshold: 8000,
+  showFloatingOnQoder: true,
+};
+
+function formatBadgeText(val: number): string {
+  if (!Number.isFinite(val) || val <= 0) return '0';
+  if (val >= 10000) return `${Math.round(val / 1000)}k`;
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
+  return String(Math.round(val));
+}
+
+async function getQoderSettings(): Promise<QoderSettings> {
+  const res = await browser.storage.local.get(QODER_SETTINGS_KEY);
+  return { ...DEFAULT_QODER_SETTINGS, ...(res[QODER_SETTINGS_KEY] || {}) };
+}
+
+async function updateQoderBadge(data: QoderDashboardData, settings: QoderSettings) {
+  try {
+    if (settings.badgeMode === 'off') {
+      await browser.action.setBadgeText({ text: '' });
+      return;
+    }
+    const val =
+      settings.badgeMode === 'remaining'
+        ? data.kpi.effectiveRemainingCredits ?? data.kpi.remainingCredits
+        : data.kpi.todayCredits;
+    const text = formatBadgeText(val);
+    const isCritical =
+      (data.kpi.orgPool?.usage_percentage ?? 0) >= 95 ||
+      data.kpi.burnRate >= 1.5 ||
+      (settings.dailyWarningThreshold > 0 && data.kpi.todayCredits >= settings.dailyWarningThreshold);
+    const isWarning =
+      (data.kpi.orgPool?.usage_percentage ?? 0) >= 85 ||
+      data.kpi.burnRate >= 1.1;
+    await browser.action.setBadgeText({ text });
+    await browser.action.setBadgeBackgroundColor({
+      color: isCritical ? '#F43F5E' : isWarning ? '#F59E0B' : '#6366F1',
+    });
+  } catch (e) {
+    console.warn('[Background] setBadge failed:', e);
+  }
+}
+
+async function syncQoderDashboard(range: TimeRangeKey = '30d', includeHeatmap = true) {
+  const data = await fetchQoderDashboard(range, { includeHeatmap });
+  const cacheRes = await browser.storage.local.get(QODER_CACHE_KEY);
+  const cacheMap = (cacheRes[QODER_CACHE_KEY] || {}) as Record<string, QoderDashboardData>;
+  cacheMap[range] = data;
+  cacheMap._latest = data;
+  await browser.storage.local.set({ [QODER_CACHE_KEY]: cacheMap });
+
+  // 按 userId 自动归档账号额度快照（用于多账号对比）
+  const accRes = await browser.storage.local.get(QODER_ACCOUNTS_KEY);
+  const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+  accMap[data.user.id] = {
+    userId: data.user.id,
+    name: data.user.name || data.user.email,
+    email: data.user.email,
+    orgName: data.kpi.orgName,
+    todayCredits: data.kpi.todayCredits,
+    remainingCredits: data.kpi.remainingCredits,
+    effectiveRemainingCredits: data.kpi.effectiveRemainingCredits,
+    usedCredits: data.kpi.usedCredits,
+    limitCredits: data.kpi.limitCredits,
+    usagePercentage: data.kpi.usagePercentage,
+    updatedAt: data.fetchedAt,
+  };
+  await browser.storage.local.set({ [QODER_ACCOUNTS_KEY]: accMap });
+
+  const settings = await getQoderSettings();
+  await updateQoderBadge(data, settings);
+  return data;
+}
 
 /**
  * 稳妥唤醒 Chrome 原生侧边栏 (Side Panel)
@@ -103,10 +186,17 @@ export default defineBackground(() => {
       contexts: ['action'],
     });
 
-    // 注册定时任务（每 60 分钟一次安全心跳）
+    // 注册定时任务（每 60 分钟一次安全心跳 + Qoder 用量定时同步）
     browser.alarms.create('maintenance-alarm', {
       periodInMinutes: 60,
     });
+    const settings = await getQoderSettings();
+    if (settings.autoRefreshMinutes > 0) {
+      browser.alarms.create('qoder-sync-alarm', {
+        periodInMinutes: Math.max(1, settings.autoRefreshMinutes),
+      });
+    }
+    syncQoderDashboard('30d', true).catch(() => {});
   });
 
   // 2. 右键菜单交互调度
@@ -170,10 +260,67 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'maintenance-alarm') {
       console.log('[Background] Periodic alarm triggered:', new Date().toISOString());
+    } else if (alarm.name === 'qoder-sync-alarm') {
+      syncQoderDashboard('30d', true).catch((err) => {
+        console.warn('[Background] Scheduled Qoder sync skipped:', err?.message);
+      });
     }
   });
 
   // 5. 强类型消息中心调度 (Messaging API)
+  onExtensionMessage('qoder-fetch-dashboard', async (req) => {
+    try {
+      const range = req?.range || '30d';
+      const data = await syncQoderDashboard(range, req?.includeHeatmap !== false);
+      return { success: true, data };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+        isAuthError: err instanceof QoderAuthError || err?.name === 'QoderAuthError',
+      };
+    }
+  });
+
+  onExtensionMessage('qoder-get-cached', async (req) => {
+    const range = req?.range || '30d';
+    const [cacheRes, settings, accRes] = await Promise.all([
+      browser.storage.local.get(QODER_CACHE_KEY),
+      getQoderSettings(),
+      browser.storage.local.get(QODER_ACCOUNTS_KEY),
+    ]);
+    const cacheMap = (cacheRes[QODER_CACHE_KEY] || {}) as Record<string, QoderDashboardData>;
+    const data = cacheMap[range] || cacheMap._latest;
+    const accMap = (accRes[QODER_ACCOUNTS_KEY] || {}) as Record<string, QoderAccountSnapshot>;
+    const accounts = Object.values(accMap).sort((a, b) => b.updatedAt - a.updatedAt);
+    return { success: true, data, settings, accounts };
+  });
+
+  onExtensionMessage('qoder-open-login', async () => {
+    await browser.tabs.create({ url: 'https://qoder.com/account/usage' });
+    return { success: true };
+  });
+
+  onExtensionMessage('qoder-update-settings', async (patch) => {
+    const current = await getQoderSettings();
+    const next: QoderSettings = { ...current, ...(patch || {}) };
+    await browser.storage.local.set({ [QODER_SETTINGS_KEY]: next });
+
+    await browser.alarms.clear('qoder-sync-alarm');
+    if (next.autoRefreshMinutes > 0) {
+      browser.alarms.create('qoder-sync-alarm', {
+        periodInMinutes: Math.max(1, next.autoRefreshMinutes),
+      });
+    }
+    const cacheRes = await browser.storage.local.get(QODER_CACHE_KEY);
+    const cacheMap = (cacheRes[QODER_CACHE_KEY] || {}) as Record<string, QoderDashboardData>;
+    const latest = cacheMap._latest;
+    if (latest) {
+      await updateQoderBadge(latest, next);
+    }
+    return { success: true, settings: next };
+  });
+
   onExtensionMessage('GET_CURRENT_TAB', async () => {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     return {

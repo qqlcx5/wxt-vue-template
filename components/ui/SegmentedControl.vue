@@ -42,7 +42,7 @@ const rootClasses = computed(() =>
         v-for="opt in options"
         :key="opt.value"
         :value="opt.value"
-        class="flex-1 h-[28px] px-2 rounded-[7px] text-[12px] font-medium transition-all duration-200 border-0 outline-none select-none flex items-center justify-center gap-1.5 cursor-pointer data-[state=on]:bg-white dark:data-[state=on]:bg-zinc-700/90 data-[state=on]:text-neutral-900 dark:data-[state=on]:text-white data-[state=on]:shadow-[0_1px_4px_rgba(0,0,0,0.08),0_0.5px_1px_rgba(0,0,0,0.04)] dark:data-[state=on]:shadow-[0_1px_3px_rgba(0,0,0,0.3)] data-[state=on]:font-semibold data-[state=off]:text-neutral-500 dark:data-[state=off]:text-neutral-400 hover:data-[state=off]:text-neutral-800 dark:hover:data-[state=off]:text-neutral-200 active:scale-[0.98]"
+        class="flex-1 h-[28px] px-2.5 rounded-[7px] text-[12px] font-medium whitespace-nowrap shrink-0 transition-all duration-200 border-0 outline-none select-none flex items-center justify-center gap-1.5 cursor-pointer data-[state=on]:bg-white dark:data-[state=on]:bg-zinc-700/90 data-[state=on]:text-neutral-900 dark:data-[state=on]:text-white data-[state=on]:shadow-[0_1px_4px_rgba(0,0,0,0.08),0_0.5px_1px_rgba(0,0,0,0.04)] dark:data-[state=on]:shadow-[0_1px_3px_rgba(0,0,0,0.3)] data-[state=on]:font-semibold data-[state=off]:text-neutral-500 dark:data-[state=off]:text-neutral-400 hover:data-[state=off]:text-neutral-800 dark:hover:data-[state=off]:text-neutral-200 active:scale-[0.98]"
       >
         <i v-if="opt.icon" :class="opt.icon" class="text-xs" />
         <span>{{ opt.label }}</span>

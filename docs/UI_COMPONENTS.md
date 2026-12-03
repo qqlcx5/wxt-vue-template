@@ -1,5 +1,10 @@
 # UI 组件库完整参考手册 (components/ui)
 
+> **强制开发规范**：
+> 1. 所有表单与交互控件（按钮、开关、复选框、下拉选择、滑块、分段控制器、弹窗、气泡提示、Toast 等）**必须优先使用本项目内置的 Apple HIG 组件库（`@/components/ui`）**，禁止裸写原生 `<select>`、`<input type="checkbox">`、`<input type="range">` 等粗糙表单元素。
+> 2. 所有界面图标**必须统一使用 Lucide 矢量图标（`i-lucide-*`）**，禁止在 UI 界面中使用随意拼凑的原生 Emoji 作为图标。
+> 3. 注意 `reka-ui` v2 规范：`Checkbox`、`Switch`、`Select`、`SegmentedControl`、`Slider` 均使用 `v-model`（而非 `v-model:checked`）。
+
 本项目采用 **Apple Human Interface Guidelines (HIG) + Reka UI + UnoCSS + CVA** 的现代化 Headless 封装规范，组件存放于 `components/ui/`，无需裸写复杂的底层原语，开箱即用。
 
 ---

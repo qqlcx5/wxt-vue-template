@@ -1,4 +1,11 @@
 import { defineConfig } from 'wxt';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+const chromeProfileDir = resolve(projectRoot, '.wxt/chrome-data');
+mkdirSync(chromeProfileDir, { recursive: true });
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
@@ -41,7 +48,8 @@ export default defineConfig({
     },
   },
   webExt: {
-    chromiumArgs: ['--user-data-dir=./.wxt/chrome-data'],
-    openDevtools: true,
+    keepProfileChanges: true,
+    chromiumProfile: chromeProfileDir,
+    openDevtools: true
   },
 });

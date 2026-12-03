@@ -1,9 +1,33 @@
+import type { QoderAccountSnapshot, QoderDashboardData, QoderSettings, TimeRangeKey } from '@/types/qoder';
+
 /**
  * 强类型跨上下文通信协议 (RPC Protocol Map)
  * 定义每种动作的输入参数与输出响应，TypeScript 编译器全程类型保障
  */
 
 export interface ExtensionProtocol {
+  // Qoder 用量统计业务协议
+  'qoder-fetch-dashboard': {
+    request: { range?: TimeRangeKey; includeHeatmap?: boolean } | void;
+    response: { success: boolean; data?: QoderDashboardData; error?: string; isAuthError?: boolean };
+  };
+  'qoder-get-cached': {
+    request: { range?: TimeRangeKey } | void;
+    response: {
+      success: boolean;
+      data?: QoderDashboardData;
+      settings: QoderSettings;
+      accounts?: QoderAccountSnapshot[];
+    };
+  };
+  'qoder-open-login': {
+    request: void;
+    response: { success: boolean };
+  };
+  'qoder-update-settings': {
+    request: Partial<QoderSettings>;
+    response: { success: boolean; settings: QoderSettings };
+  };
   // 基础系统与环境
   'get-current-tab': {
     request: void;

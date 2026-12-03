@@ -1,0 +1,650 @@
+import dayjs from 'dayjs';
+import type {
+  DayOffsetKey,
+  QoderBigModelCredits,
+  QoderBurndownPoint,
+  QoderDailyPoint,
+  QoderDailyTrendResponse,
+  QoderDashboardData,
+  QoderDaySnapshot,
+  QoderHeatmapResponse,
+  QoderHourlyPoint,
+  QoderJoinedOrg,
+  QoderModelStat,
+  QoderOrgSharedUsages,
+  QoderSessionStat,
+  QoderSourceStat,
+  QoderUsageHistoriesResponse,
+  QoderUsageHistoryItem,
+  QoderUser,
+  QoderUserPlan,
+  TimeRangeKey,
+} from '@/types/qoder';
+
+const BASE_URL = 'https://qoder.com';
+
+export class QoderAuthError extends Error {
+  constructor(message = '未登录 Qoder 账号或登录已过期') {
+    super(message);
+    this.name = 'QoderAuthError';
+  }
+}
+
+async function fetchQoderJson<T>(path: string): Promise<T> {
+  const url = path.startsWith('http') ? path : `${BASE_URL}${path}`;
+  const res = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+    },
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    throw new QoderAuthError('请先在浏览器中登录 Qoder 账号');
+  }
+
+  if (!res.ok) {
+    throw new Error(`Qoder API 请求失败 (${res.status}): ${path}`);
+  }
+
+  const text = await res.text();
+  if (!text) {
+    throw new Error(`Qoder API 返回空响应: ${path}`);
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // 如果被重定向到登录 HTML 页面
+    if (text.includes('<!DOCTYPE') || text.includes('<html')) {
+      throw new QoderAuthError('登录态失效，请重新登录 Qoder');
+    }
+    throw new Error(`Qoder API 响应解析失败: ${path}`);
+  }
+}
+
+export function getRangeBounds(range: TimeRangeKey): { startTime: number; endTime: number; days: number } {
+  const now = dayjs();
+  const endTime = now.endOf('day').valueOf();
+
+  if (range === 'month') {
+    const start = now.startOf('month');
+    const days = now.diff(start, 'day') + 1;
+    return { startTime: start.valueOf(), endTime, days };
+  }
+
+  const dayMap: Record<Exclude<TimeRangeKey, 'month'>, number> = {
+    '7d': 7,
+    '30d': 30,
+    '60d': 60,
+    '90d': 90,
+  };
+  const days = dayMap[range];
+  const startTime = now.subtract(days - 1, 'day').startOf('day').valueOf();
+  return { startTime, endTime, days };
+}
+
+export function countWorkdaysBetween(startMs: number, endMs: number): { workdays: number; calendarDays: number } {
+  let cursor = dayjs(startMs).startOf('day').add(1, 'day'); // 从明天开始计算余下天数
+  const end = dayjs(endMs).startOf('day');
+  if (cursor.isAfter(end)) {
+    return { workdays: 0, calendarDays: 0 };
+  }
+
+  let workdays = 0;
+  let calendarDays = 0;
+  while (!cursor.isAfter(end)) {
+    calendarDays++;
+    const day = cursor.day();
+    if (day !== 0 && day !== 6) {
+      workdays++;
+    }
+    cursor = cursor.add(1, 'day');
+  }
+  return { workdays, calendarDays };
+}
+
+async function fetchRecent3DaysHistories(): Promise<QoderUsageHistoryItem[]> {
+  const startOf3Days = dayjs().subtract(2, 'day').startOf('day').valueOf();
+  const endOfDay = dayjs().endOf('day').valueOf();
+  const allItems: QoderUsageHistoryItem[] = [];
+  let page = 1;
+  const maxPages = 15; // 最多拉取 1500 条近三日记录，兼顾速度与完整性
+
+  while (page <= maxPages) {
+    const res = await fetchQoderJson<QoderUsageHistoriesResponse>(
+      `/api/v1/me/usages/big_model_credits/histories?page=${page}&page_size=100&start_time=${startOf3Days}&end_time=${endOfDay}&order_by=begin_at&order=-1`,
+    );
+    const items = res.data || [];
+    allItems.push(...items);
+
+    const lastPage = res.page_result?.last_page || 1;
+    if (page >= lastPage || items.length < 100) {
+      break;
+    }
+    page++;
+  }
+
+  return allItems;
+}
+
+function computeMedian(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const midVal = sorted[mid] ?? 0;
+  const prevVal = sorted[mid - 1] ?? midVal;
+  return sorted.length % 2 !== 0 ? midVal : (prevVal + midVal) / 2;
+}
+
+function buildTodayBreakdowns(histories: QoderUsageHistoryItem[]): {
+  todayCredits: number;
+  todayCalls: number;
+  todayTokens: number;
+  todayModelStats: QoderModelStat[];
+  todaySourceStats: QoderSourceStat[];
+  todayTopSessions: QoderSessionStat[];
+  todayHourly: QoderHourlyPoint[];
+} {
+  let todayCredits = 0;
+  let todayTokens = 0;
+  const modelMap = new Map<string, { credits: number; calls: number; tokens: number; durationSec: number }>();
+  const sourceMap = new Map<string, { credits: number; calls: number; tokens: number }>();
+  const sessionMap = new Map<
+    string,
+    {
+      credits: number;
+      calls: number;
+      tokens: number;
+      models: Set<string>;
+      sources: Set<string>;
+      firstAt: number;
+      lastAt: number;
+    }
+  >();
+  const hourBuckets = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, '0')}:00`,
+    credits: 0,
+    calls: 0,
+  }));
+
+  for (const item of histories) {
+    const credits = Number(item.credits) || 0;
+    const tokens = Number(item.total_tokens) || 0;
+    const ts = item.begin_at || item.time || Date.now();
+    todayCredits += credits;
+    todayTokens += tokens;
+
+    const modelName = item.model_category || 'Unknown';
+    const durSec = Math.max(1, ((item.finish_at || ts) - ts) / 1000);
+    const mEntry = modelMap.get(modelName) || { credits: 0, calls: 0, tokens: 0, durationSec: 0 };
+    mEntry.credits += credits;
+    mEntry.calls += 1;
+    mEntry.tokens += tokens;
+    mEntry.durationSec += durSec;
+    modelMap.set(modelName, mEntry);
+
+    const sourceName = item.source || 'Other';
+    const sEntry = sourceMap.get(sourceName) || { credits: 0, calls: 0, tokens: 0 };
+    sEntry.credits += credits;
+    sEntry.calls += 1;
+    sEntry.tokens += tokens;
+    sourceMap.set(sourceName, sEntry);
+
+    const sid = item.session_id || item.business_id || 'unknown';
+    const ses = sessionMap.get(sid) || {
+      credits: 0,
+      calls: 0,
+      tokens: 0,
+      models: new Set<string>(),
+      sources: new Set<string>(),
+      firstAt: ts,
+      lastAt: ts,
+    };
+    ses.credits += credits;
+    ses.calls += 1;
+    ses.tokens += tokens;
+    ses.models.add(modelName);
+    ses.sources.add(sourceName);
+    ses.firstAt = Math.min(ses.firstAt, ts);
+    ses.lastAt = Math.max(ses.lastAt, item.finish_at || ts);
+    sessionMap.set(sid, ses);
+
+    const h = dayjs(ts).hour();
+    const bucket = hourBuckets[h];
+    if (bucket) {
+      bucket.credits += credits;
+      bucket.calls += 1;
+    }
+  }
+
+  const todayModelStats: QoderModelStat[] = Array.from(modelMap.entries())
+    .map(([model, v]) => ({
+      model,
+      credits: v.credits,
+      calls: v.calls,
+      tokens: v.tokens,
+      percentage: todayCredits > 0 ? (v.credits / todayCredits) * 100 : 0,
+      avgCredits: v.calls > 0 ? v.credits / v.calls : 0,
+      tokensPerCredit: v.credits > 0 ? Math.round(v.tokens / v.credits) : 0,
+      tokensPerSecond: v.durationSec > 0 ? Math.round(v.tokens / v.durationSec) : 0,
+      avgDurationSec: v.calls > 0 ? Math.round(v.durationSec / v.calls) : 0,
+    }))
+    .sort((a, b) => b.credits - a.credits);
+
+  const todaySourceStats: QoderSourceStat[] = Array.from(sourceMap.entries())
+    .map(([source, v]) => ({
+      source,
+      credits: v.credits,
+      calls: v.calls,
+      tokens: v.tokens,
+      percentage: todayCredits > 0 ? (v.credits / todayCredits) * 100 : 0,
+    }))
+    .sort((a, b) => b.credits - a.credits);
+
+  const todayTopSessions: QoderSessionStat[] = Array.from(sessionMap.entries())
+    .map(([sessionId, v]) => ({
+      sessionId,
+      shortId: sessionId.slice(0, 8),
+      credits: v.credits,
+      calls: v.calls,
+      tokens: v.tokens,
+      percentage: todayCredits > 0 ? (v.credits / todayCredits) * 100 : 0,
+      models: Array.from(v.models),
+      sources: Array.from(v.sources),
+      firstAt: v.firstAt,
+      lastAt: v.lastAt,
+    }))
+    .sort((a, b) => b.credits - a.credits)
+    .slice(0, 20);
+
+  let cumulative = 0;
+  const todayHourly: QoderHourlyPoint[] = hourBuckets.map((b) => {
+    cumulative += b.credits;
+    return {
+      ...b,
+      cumulativeCredits: cumulative,
+    };
+  });
+
+  return {
+    todayCredits,
+    todayCalls: histories.length,
+    todayTokens,
+    todayModelStats,
+    todaySourceStats,
+    todayTopSessions,
+    todayHourly,
+  };
+}
+
+function buildDaySnapshot(
+  key: DayOffsetKey,
+  date: string,
+  label: string,
+  histories: QoderUsageHistoryItem[],
+  elapsedMsToday: number,
+): QoderDaySnapshot {
+  const dayStartMs = dayjs(date).startOf('day').valueOf();
+  let sameTimeCredits = 0;
+  for (const item of histories) {
+    const ts = item.begin_at || item.time || 0;
+    if (ts - dayStartMs <= elapsedMsToday) {
+      sameTimeCredits += Number(item.credits) || 0;
+    }
+  }
+  // 异常检测（借鉴 agy-powertools：高耗单次 & 短间隔连发标红）
+  // histories 默认按 begin_at 倒序排列
+  const annotatedHistories: QoderUsageHistoryItem[] = histories.map((item, idx) => {
+    const credits = Number(item.credits) || 0;
+    const prevOlder = histories[idx + 1];
+    const ts = item.begin_at || item.time || 0;
+    const prevTs = prevOlder ? prevOlder.begin_at || prevOlder.time || 0 : 0;
+    const gapSec = prevOlder ? Math.abs(ts - prevTs) / 1000 : 999;
+
+    let anomalyReason: string | undefined;
+    if (credits >= 25) {
+      anomalyReason = `单次高耗 (${credits.toFixed(1)} cr)`;
+    } else if (prevOlder && gapSec <= 15 && credits >= 5 && (prevOlder.credits || 0) >= 5) {
+      anomalyReason = `短间隔高频 (${Math.round(gapSec)}s 连发)`;
+    }
+
+    if (anomalyReason) {
+      return { ...item, isAnomaly: true, anomalyReason };
+    }
+    return item;
+  });
+
+  const b = buildTodayBreakdowns(annotatedHistories);
+  return {
+    key,
+    date,
+    label,
+    credits: b.todayCredits,
+    sameTimeCredits,
+    calls: b.todayCalls,
+    tokens: b.todayTokens,
+    histories: annotatedHistories,
+    modelStats: b.todayModelStats,
+    sourceStats: b.todaySourceStats,
+    topSessions: b.todayTopSessions,
+    hourly: b.todayHourly,
+  };
+}
+
+export async function fetchQoderDashboard(
+  range: TimeRangeKey = '30d',
+  options: { includeHeatmap?: boolean } = {},
+): Promise<QoderDashboardData> {
+  // 1. 先获取当前登录用户信息
+  const user = await fetchQoderJson<QoderUser>('/api/v1/me');
+  if (!user?.id) {
+    throw new QoderAuthError('未获取到 Qoder 用户信息，请先登录');
+  }
+
+  const { startTime, endTime } = getRangeBounds(range);
+
+  // 2. 并行拉取核心接口
+  const [
+    personalCreditsRes,
+    orgJoinedRes,
+    orgSharedRes,
+    userPlanRes,
+    dailyTrendRes,
+    todayHistories,
+    heatmapRes,
+  ] = await Promise.allSettled([
+    fetchQoderJson<QoderBigModelCredits>('/api/v2/me/usages/big_model_credits'),
+    fetchQoderJson<QoderJoinedOrg>('/api/v2/me/joinedOrganization'),
+    fetchQoderJson<QoderOrgSharedUsages>('/api/v1/me/organization-shared-usages/big_model_credits'),
+    fetchQoderJson<QoderUserPlan>('/api/v1/me/userplan'),
+    fetchQoderJson<QoderDailyTrendResponse>(
+      `/api/v1/me/cost-center/credits/daily-trend?userId=${encodeURIComponent(user.id)}&startTime=${startTime}&endTime=${endTime}&groupBy=all`,
+    ),
+    fetchRecent3DaysHistories(),
+    options.includeHeatmap !== false
+      ? fetchQoderJson<QoderHeatmapResponse>(
+          `/api/v1/me/ai-conversations/credits-heatmap?userId=${encodeURIComponent(user.id)}&days=371`,
+        )
+      : Promise.resolve(undefined),
+  ]);
+
+  const personalCredits = personalCreditsRes.status === 'fulfilled' ? personalCreditsRes.value : undefined;
+  const orgJoined = orgJoinedRes.status === 'fulfilled' ? orgJoinedRes.value : undefined;
+  const orgShared = orgSharedRes.status === 'fulfilled' ? orgSharedRes.value : undefined;
+  const plan = userPlanRes.status === 'fulfilled' ? userPlanRes.value : undefined;
+  const dailyTrend = dailyTrendRes.status === 'fulfilled' ? dailyTrendRes.value : undefined;
+  const recentHistories = todayHistories.status === 'fulfilled' ? todayHistories.value : [];
+  const heatmap = heatmapRes.status === 'fulfilled' ? heatmapRes.value : undefined;
+
+  // 3. 按 今天 / 昨天 / 前天 分桶聚合（含同刻对齐值）
+  const todayStr = dayjs().format('YYYY-MM-DD');
+  const yesterdayStr = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
+  const dayBeforeStr = dayjs().subtract(2, 'day').format('YYYY-MM-DD');
+  const elapsedMsToday = Date.now() - dayjs().startOf('day').valueOf();
+
+  const bucketToday: QoderUsageHistoryItem[] = [];
+  const bucketYesterday: QoderUsageHistoryItem[] = [];
+  const bucketDayBefore: QoderUsageHistoryItem[] = [];
+
+  for (const item of recentHistories) {
+    const dStr = dayjs(item.begin_at || item.time).format('YYYY-MM-DD');
+    if (dStr === todayStr) bucketToday.push(item);
+    else if (dStr === yesterdayStr) bucketYesterday.push(item);
+    else if (dStr === dayBeforeStr) bucketDayBefore.push(item);
+  }
+
+  const daySnapshots: Record<DayOffsetKey, QoderDaySnapshot> = {
+    today: buildDaySnapshot('today', todayStr, '今天', bucketToday, elapsedMsToday),
+    yesterday: buildDaySnapshot('yesterday', yesterdayStr, '昨天', bucketYesterday, elapsedMsToday),
+    'day-before': buildDaySnapshot('day-before', dayBeforeStr, '前天', bucketDayBefore, elapsedMsToday),
+  };
+
+  const todaySnap = daySnapshots.today;
+  const todayCredits = todaySnap.credits;
+  const todayCalls = todaySnap.calls;
+  const todayTokens = todaySnap.tokens;
+  const todayModelStats = todaySnap.modelStats;
+  const todaySourceStats = todaySnap.sourceStats;
+  const todayTopSessions = todaySnap.topSessions;
+  const todayHourly = todaySnap.hourly;
+  const histories = todaySnap.histories;
+
+  // 4. 解析个人额度 vs 企业共享额度
+  const personalTotal = personalCredits?.total_quota?.quota_summary;
+  const sharedTotal = orgShared?.shared_quota?.quota_summary;
+  const isOrgShared = Boolean(
+    orgJoined?.joined && sharedTotal && (sharedTotal.limit_value > 0 || (personalTotal?.limit_value ?? 0) === 0),
+  );
+
+  const activeQuota = isOrgShared ? sharedTotal : personalTotal;
+  const usedCredits = activeQuota?.used_value ?? 0;
+  const limitCredits = activeQuota?.limit_value ?? 0;
+  const remainingCredits = activeQuota?.remaining_value ?? Math.max(0, limitCredits - usedCredits);
+  const usagePercentage =
+    activeQuota?.usage_percentage ?? (limitCredits > 0 ? Math.round((usedCredits / limitCredits) * 100) : 0);
+
+  // 5. 合并每日趋势 + 近三日实时消耗
+  const rawTrend = dailyTrend?.trend ?? [];
+  const snapByDate = new Map<string, QoderDaySnapshot>([
+    [todayStr, daySnapshots.today],
+    [yesterdayStr, daySnapshots.yesterday],
+    [dayBeforeStr, daySnapshots['day-before']],
+  ]);
+  const dailySeries: QoderDailyPoint[] = rawTrend.map((item) => {
+    const isToday = item.date === todayStr;
+    const snap = snapByDate.get(item.date);
+    const credits = snap ? Math.max(item.credits || 0, snap.credits) : item.credits || 0;
+    const messageCount = snap ? Math.max(item.messageCount || 0, snap.calls) : item.messageCount || 0;
+    return {
+      date: item.date,
+      shortDate: dayjs(item.date).format('MM-DD'),
+      credits,
+      messageCount,
+      referenceCost: item.referenceCost || 0,
+      isToday,
+    };
+  });
+
+  // 如果趋势里没有今天，补上今天
+  if (dailySeries.length > 0 && !dailySeries.some((d) => d.date === todayStr)) {
+    dailySeries.push({
+      date: todayStr,
+      shortDate: dayjs(todayStr).format('MM-DD'),
+      credits: todayCredits,
+      messageCount: todayCalls,
+      referenceCost: 0,
+      isToday: true,
+    });
+  }
+
+  // 6. 计算统计指标 (日均、日中位数、余下日均)
+  const nonZeroValues = dailySeries.map((d) => d.credits).filter((v) => v > 0);
+  const rangeTotalCredits = dailySeries.reduce((sum, d) => sum + d.credits, 0);
+  const dailyAvg = nonZeroValues.length > 0 ? rangeTotalCredits / nonZeroValues.length : 0;
+  const dailyMedian = computeMedian(nonZeroValues);
+
+  let peakCredits = 0;
+  let peakDate = '';
+  for (const d of dailySeries) {
+    if (d.credits > peakCredits) {
+      peakCredits = d.credits;
+      peakDate = d.date;
+    }
+  }
+
+  const nextResetAt =
+    personalCredits?.nextResetAt || plan?.next_refresh_date || dayjs().endOf('month').valueOf();
+  const cycleStartAt = plan?.start_date || dayjs().startOf('month').valueOf();
+  const totalCycleMs = Math.max(1, nextResetAt - cycleStartAt);
+  const cycleElapsedPercentage = Math.min(
+    100,
+    Math.max(0, Math.round(((Date.now() - cycleStartAt) / totalCycleMs) * 100)),
+  );
+
+  const orgPool =
+    orgShared?.organization_pool && orgShared.organization_pool.limit_value > 0
+      ? orgShared.organization_pool
+      : undefined;
+  const isPoolConstrained = Boolean(orgPool && orgPool.remaining_value < remainingCredits);
+  const effectiveRemainingCredits = orgPool
+    ? Math.min(remainingCredits, orgPool.remaining_value)
+    : remainingCredits;
+
+  const { workdays: remainingWorkdays, calendarDays: remainingCalendarDays } = countWorkdaysBetween(
+    Date.now(),
+    nextResetAt,
+  );
+  const effectiveDivisor = remainingWorkdays > 0 ? remainingWorkdays : Math.max(1, remainingCalendarDays);
+  const remainingDailyAvg = effectiveRemainingCredits / effectiveDivisor;
+
+  // 7. 计算近 7 天活跃工作日日均、Burn Rate 燃烧率与耗尽预测
+  const last7Active = dailySeries
+    .slice(-7)
+    .filter((d) => {
+      const dow = dayjs(d.date).day();
+      const isWorkday = dow !== 0 && dow !== 6;
+      return d.credits > 0 && (isWorkday || d.isToday);
+    });
+  const workdayAvg7d =
+    last7Active.length > 0
+      ? last7Active.reduce((s, d) => s + d.credits, 0) / last7Active.length
+      : dailyAvg;
+  const burnRate = remainingDailyAvg > 0 ? workdayAvg7d / remainingDailyAvg : 0;
+
+  let projectedExhaustDate: string | undefined;
+  let simRem = effectiveRemainingCredits;
+  if (workdayAvg7d > 0 && effectiveRemainingCredits > 0) {
+    let cursor = dayjs().startOf('day').add(1, 'day');
+    const resetEnd = dayjs(nextResetAt).startOf('day');
+    while (!cursor.isAfter(resetEnd)) {
+      const dow = cursor.day();
+      if (dow !== 0 && dow !== 6) {
+        simRem -= workdayAvg7d;
+        if (simRem <= 0 && !projectedExhaustDate) {
+          projectedExhaustDate = cursor.format('MM-DD');
+          break;
+        }
+      }
+      cursor = cursor.add(1, 'day');
+    }
+  }
+  const projectedSurplus = effectiveRemainingCredits - workdayAvg7d * effectiveDivisor;
+
+  // 8. 构建配速燃尽曲线（从周期开始或月初到重置日）
+  const cycleStart = plan?.start_date
+    ? dayjs(plan.start_date).startOf('day')
+    : dayjs().startOf('month');
+  const cycleEnd = dayjs(nextResetAt).startOf('day');
+  const dailyMap = new Map(dailySeries.map((d) => [d.date, d.credits]));
+  const todayDay = dayjs().startOf('day');
+
+  // 计算周期内总工作日用于理想配速线
+  const cycleDays: dayjs.Dayjs[] = [];
+  let c = cycleStart;
+  while (!c.isAfter(cycleEnd) && cycleDays.length < 62) {
+    cycleDays.push(c);
+    c = c.add(1, 'day');
+  }
+  const totalCycleWorkdays = Math.max(
+    1,
+    cycleDays.filter((d) => d.day() !== 0 && d.day() !== 6).length,
+  );
+  const idealStepPerWorkday = limitCredits / totalCycleWorkdays;
+
+  // 从今天倒推历史剩余额度
+  const actualRemainingMap = new Map<string, number>();
+  actualRemainingMap.set(todayStr, remainingCredits);
+  let backRem = remainingCredits;
+  let backCursor = todayDay;
+  while (backCursor.isAfter(cycleStart)) {
+    const curStr = backCursor.format('YYYY-MM-DD');
+    const spentOnCur = dailyMap.get(curStr) ?? 0;
+    backRem += spentOnCur;
+    backCursor = backCursor.subtract(1, 'day');
+    actualRemainingMap.set(backCursor.format('YYYY-MM-DD'), Math.min(limitCredits, backRem));
+  }
+
+  let idealRem = limitCredits;
+  let projRem = remainingCredits;
+  const burndownSeries: QoderBurndownPoint[] = cycleDays.map((d) => {
+    const dateStr = d.format('YYYY-MM-DD');
+    const isWorkday = d.day() !== 0 && d.day() !== 6;
+    const isToday = dateStr === todayStr;
+    if (isWorkday) {
+      idealRem = Math.max(0, idealRem - idealStepPerWorkday);
+    }
+
+    let actualRemaining: number | undefined;
+    let projectedRemaining: number | undefined;
+
+    if (!d.isAfter(todayDay)) {
+      actualRemaining = actualRemainingMap.get(dateStr);
+      if (isToday) {
+        projectedRemaining = actualRemaining;
+      }
+    } else {
+      if (isWorkday) {
+        projRem = Math.max(0, projRem - workdayAvg7d);
+      }
+      projectedRemaining = projRem;
+    }
+
+    return {
+      date: dateStr,
+      shortDate: d.format('MM-DD'),
+      idealRemaining: Math.round(idealRem),
+      actualRemaining: actualRemaining !== undefined ? Math.round(actualRemaining) : undefined,
+      projectedRemaining: projectedRemaining !== undefined ? Math.round(projectedRemaining) : undefined,
+      isToday,
+      isWorkday,
+    };
+  });
+
+  return {
+    fetchedAt: Date.now(),
+    range,
+    user,
+    plan,
+    kpi: {
+      todayCredits,
+      todayCalls,
+      todayTokens,
+      remainingCredits,
+      effectiveRemainingCredits,
+      isPoolConstrained,
+      cycleElapsedPercentage,
+      usedCredits,
+      limitCredits,
+      usagePercentage,
+      remainingWorkdays,
+      remainingCalendarDays,
+      remainingDailyAvg,
+      dailyMedian,
+      dailyAvg,
+      rangeTotalCredits,
+      peakCredits,
+      peakDate,
+      isOrgShared,
+      orgName: orgJoined?.detail?.name,
+      orgPool: orgShared?.organization_pool,
+      nextResetAt,
+      workdayAvg7d,
+      burnRate,
+      projectedExhaustDate,
+      projectedSurplus,
+      anomalyCountToday: todaySnap.histories.filter((h) => h.isAnomaly).length,
+    },
+    dailySeries,
+    burndownSeries,
+    daySnapshots,
+    todayHistories: histories,
+    todayModelStats,
+    todaySourceStats,
+    todayTopSessions,
+    todayHourly,
+    heatmap,
+  };
+}
