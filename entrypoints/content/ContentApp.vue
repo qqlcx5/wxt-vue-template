@@ -123,7 +123,7 @@ async function refreshUsage() {
   loading.value = true;
   cancelCollapse();
   try {
-    const res = await sendToBackground('qoder-fetch-dashboard', { range: '30d', includeHeatmap: true });
+    const res = await sendToBackground('qoder-fetch-dashboard', { range: 'week', includeHeatmap: true });
     if (res?.success && res.data) {
       dashboard.value = res.data;
       showToast(

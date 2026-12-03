@@ -51,7 +51,7 @@ const props = withDefaults(
 const isDark = useDark({ initialValue: 'dark' });
 const toggleDark = useToggle(isDark);
 
-const activeRange = ref<TimeRangeKey>('30d');
+const activeRange = ref<TimeRangeKey>('week');
 const activeTab = ref<ChartTabKey>('daily');
 const selectedDay = ref<DayOffsetKey>('today');
 const displayCurrency = ref<DisplayCurrency>('credits');

@@ -57,7 +57,7 @@ async function updateQoderBadge(data: QoderDashboardData, settings: QoderSetting
   }
 }
 
-async function syncQoderDashboard(range: TimeRangeKey = '30d', includeHeatmap = true) {
+async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap = true) {
   const settings = await getQoderSettings();
   const data = await fetchQoderDashboard(range, {
     includeHeatmap,
@@ -202,7 +202,7 @@ export default defineBackground(() => {
         periodInMinutes: Math.max(1, settings.autoRefreshMinutes),
       });
     }
-    syncQoderDashboard('30d', true).catch(() => {});
+    syncQoderDashboard('week', true).catch(() => {});
   });
 
   // 2. 右键菜单交互调度
@@ -267,7 +267,7 @@ export default defineBackground(() => {
     if (alarm.name === 'maintenance-alarm') {
       console.log('[Background] Periodic alarm triggered:', new Date().toISOString());
     } else if (alarm.name === 'qoder-sync-alarm') {
-      syncQoderDashboard('30d', true).catch((err) => {
+      syncQoderDashboard('week', true).catch((err) => {
         console.warn('[Background] Scheduled Qoder sync skipped:', err?.message);
       });
     }
@@ -276,7 +276,7 @@ export default defineBackground(() => {
   // 5. 强类型消息中心调度 (Messaging API)
   onExtensionMessage('qoder-fetch-dashboard', async (req) => {
     try {
-      const range = req?.range || '30d';
+      const range = req?.range || 'week';
       const data = await syncQoderDashboard(range, req?.includeHeatmap !== false);
       return { success: true, data };
     } catch (err: any) {
@@ -289,7 +289,7 @@ export default defineBackground(() => {
   });
 
   onExtensionMessage('qoder-get-cached', async (req) => {
-    const range = req?.range || '30d';
+    const range = req?.range || 'week';
     const [cacheRes, settings, accRes] = await Promise.all([
       browser.storage.local.get(QODER_CACHE_KEY),
       getQoderSettings(),
