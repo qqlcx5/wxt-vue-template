@@ -14,36 +14,35 @@ export default defineConfig({
     excludeEntrypoints: ['background'],
   },
   manifest: {
+    name: 'Qoder 用量统计助手',
+    short_name: 'Qoder用量',
+    version: '1.0.0',
+    description: '实时监控 Qoder 算力消耗、团队共享池水位、燃烧率预测、53周热力图与每日模型成本分析的企业级看板扩展',
+    options_ui: {
+      page: 'options.html',
+      open_in_tab: true,
+    },
     permissions: [
       'storage',
       'sidePanel',
       'contextMenus',
-      'activeTab',
-      'tabs',
       'alarms',
     ],
-    host_permissions: ['<all_urls>'],
+    host_permissions: ['https://qoder.com/*'],
     commands: {
       _execute_action: {
         suggested_key: {
           default: 'Ctrl+Shift+Y',
           mac: 'Command+Shift+Y',
         },
-        description: '打开扩展快捷弹窗',
+        description: '打开 Qoder 用量统计弹窗',
       },
       'open-sidepanel': {
         suggested_key: {
           default: 'Ctrl+Shift+S',
           mac: 'Command+Shift+S',
         },
-        description: '打开右侧工作台侧边栏',
-      },
-      'quick-extract': {
-        suggested_key: {
-          default: 'Ctrl+Shift+E',
-          mac: 'Command+Shift+E',
-        },
-        description: '快捷提取当前网页正文',
+        description: '在侧边栏打开 Qoder 用量看板',
       },
     },
   },

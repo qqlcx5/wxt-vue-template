@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useDark, useToggle } from '@vueuse/core';
 import dayjs from 'dayjs';
 import { sendToBackground } from '@/utils/messaging';
@@ -16,7 +16,6 @@ import {
   DialogRoot,
   DialogTitle,
   DialogTrigger,
-  DropdownMenu,
   Empty,
   Input,
   SegmentedControl,
@@ -25,7 +24,6 @@ import {
   Toast,
   Tooltip,
   TooltipProvider,
-  type DropdownGroup,
 } from '@/components/ui';
 import type {
   ChartTabKey,
@@ -146,43 +144,6 @@ const chartTabOptions: Array<{ value: ChartTabKey; label: string }> = [
   { value: 'today-trend', label: '24h' },
   { value: 'heatmap', label: '热力图' },
   { value: 'insights', label: '洞察' },
-];
-
-const workspaceMenuGroups: DropdownGroup[] = [
-  {
-    actions: [
-      {
-        label: '在侧边栏打开',
-        icon: 'i-lucide-panel-right',
-        kbd: '⌘⇧S',
-        onSelect: () => sendToBackground('open-sidepanel'),
-      },
-      {
-        label: '打开全屏看板',
-        icon: 'i-lucide-maximize-2',
-        onSelect: () => handleOpenFullDashboard(),
-      },
-    ],
-  },
-  {
-    actions: [
-      {
-        label: 'AI 对话工作台 (Studio)',
-        icon: 'i-lucide-bot',
-        onSelect: () => sendToBackground('open-chat'),
-      },
-      {
-        label: '文稿阅读器 (Reader)',
-        icon: 'i-lucide-book-open',
-        onSelect: () => sendToBackground('open-reader'),
-      },
-      {
-        label: '前往 Qoder 官网用量页',
-        icon: 'i-lucide-external-link',
-        onSelect: () => handleOpenLogin(),
-      },
-    ],
-  },
 ];
 
 const activeDaySnapshot = computed<QoderDaySnapshot | null>(() => {
@@ -620,8 +581,36 @@ function exportSnapshotJson() {
   triggerToast('已导出 JSON 完整快照', 'success');
 }
 
+watch(selectedDay, () => {
+  if (modelFilter.value !== 'ALL' && !availableModels.value.includes(modelFilter.value)) {
+    modelFilter.value = 'ALL';
+  }
+  if (sourceFilter.value !== 'ALL' && !availableSources.value.includes(sourceFilter.value)) {
+    sourceFilter.value = 'ALL';
+  }
+});
+
+function handleStorageChanged(changes: Record<string, { oldValue?: any; newValue?: any }>, areaName: string) {
+  if (areaName !== 'local' || !changes.qoder_settings?.newValue) return;
+  const next = changes.qoder_settings.newValue;
+  const old = changes.qoder_settings.oldValue;
+  if (next.currency) displayCurrency.value = next.currency;
+  if (next.numberUnit) numberUnit.value = next.numberUnit;
+  if (next.autoRefreshMinutes !== undefined) {
+    autoRefreshStr.value = String(next.autoRefreshMinutes);
+  }
+  if (next.dayStartHour !== undefined && next.dayStartHour !== old?.dayStartHour) {
+    loadData(activeRange.value, true);
+  }
+}
+
 onMounted(() => {
   loadData(activeRange.value, true);
+  browser.storage.onChanged.addListener(handleStorageChanged);
+});
+
+onUnmounted(() => {
+  browser.storage.onChanged.removeListener(handleStorageChanged);
 });
 </script>
 
@@ -642,12 +631,11 @@ onMounted(() => {
       <!-- 顶部标题栏 -->
       <header class="flex items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2 min-w-0">
-          <div
-            class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-            :class="isDark ? 'bg-indigo-500/20 text-indigo-300' : 'bg-indigo-100 text-indigo-600'"
-          >
-            <span class="i-lucide-bar-chart-3 w-4 h-4" />
-          </div>
+          <img
+            src="/icon/48.png"
+            class="w-7 h-7 rounded-lg shrink-0 shadow-sm"
+            alt="Qoder"
+          />
           <h1 class="text-base font-bold tracking-tight truncate">Qoder使用统计</h1>
           <span
             v-if="dashboard?.user"
@@ -744,12 +732,7 @@ onMounted(() => {
               </div>
             </DialogContent>
           </DialogRoot>
-          <DropdownMenu :groups="workspaceMenuGroups">
-            <template #trigger>
-              <Button variant="secondary" size="icon" icon="i-lucide-layout-grid" class="!h-7 !w-7 !rounded-lg" />
-            </template>
-          </DropdownMenu>
-          <Tooltip v-if="mode !== 'full'" content="全屏看板与高级设置">
+          <Tooltip v-if="mode !== 'full'" content="全屏看板与设置">
             <Button
               variant="secondary"
               size="icon"

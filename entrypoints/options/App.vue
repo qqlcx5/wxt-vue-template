@@ -231,6 +231,15 @@ onMounted(() => {
           </div>
         </div>
       </Card>
+
+      <!-- 企业级底部状态栏 -->
+      <footer class="pt-2 pb-4 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-55">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="i-lucide-shield-check w-3.5 h-3.5 text-emerald-400" />
+          Qoder 用量统计助手 v1.0.0 · 数据仅本地缓存，直连 qoder.com
+        </span>
+        <span class="font-mono">快捷键: Ctrl+Shift+Y (弹窗) · Ctrl+Shift+S (侧边栏)</span>
+      </footer>
     </div>
   </div>
 </template>

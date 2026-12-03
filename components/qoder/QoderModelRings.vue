@@ -425,7 +425,12 @@ function getModelHealthDots(modelName: string): Array<'ok' | 'warn' | 'err' | 'e
 
             <div class="text-[10px] opacity-65 font-mono flex flex-wrap items-center justify-between gap-1">
               <span>
-                {{ formatTokens(item.tokens) }} tok · ¥{{ (item.credits * 0.0132 * 7.25).toFixed(1) }}
+                {{ formatTokens(item.tokens) }} tok ·
+                {{
+                  displayCurrency === 'usd'
+                    ? `$${(item.credits * 0.0132).toFixed(2)}`
+                    : `¥${(item.credits * 0.0132 * 7.25).toFixed(1)}`
+                }}
                 <template v-if="item.tokensPerSecond > 0"> · {{ formatTokens(item.tokensPerSecond) }}/s</template>
                 · {{ item.percentage.toFixed(0) }}%
               </span>

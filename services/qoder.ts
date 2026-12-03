@@ -139,8 +139,9 @@ export function countWorkdaysBetween(startMs: number, endMs: number): { workdays
   return { workdays, calendarDays };
 }
 
-async function fetchRecent3DaysHistories(): Promise<QoderUsageHistoryItem[]> {
-  const startOf3Days = dayjs().subtract(2, 'day').startOf('day').valueOf();
+async function fetchRecent3DaysHistories(dayStartHour = 0): Promise<QoderUsageHistoryItem[]> {
+  const logicalNow = dayjs().subtract(dayStartHour, 'hour');
+  const startOf3Days = logicalNow.subtract(2, 'day').startOf('day').add(dayStartHour, 'hour').valueOf();
   const endOfDay = dayjs().endOf('day').valueOf();
   const allItems: QoderUsageHistoryItem[] = [];
   let page = 1;
@@ -399,7 +400,7 @@ export async function fetchQoderDashboard(
     fetchQoderJson<QoderDailyTrendResponse>(
       `/api/v1/me/cost-center/credits/daily-trend?userId=${encodeURIComponent(user.id)}&startTime=${startTime}&endTime=${endTime}&groupBy=all`,
     ),
-    fetchRecent3DaysHistories(),
+    fetchRecent3DaysHistories(dayStartHour),
     options.includeHeatmap !== false
       ? fetchQoderJson<QoderHeatmapResponse>(
           `/api/v1/me/ai-conversations/credits-heatmap?userId=${encodeURIComponent(user.id)}&days=371`,
