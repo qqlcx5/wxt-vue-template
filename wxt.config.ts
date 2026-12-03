@@ -13,6 +13,21 @@ export default defineConfig({
   unocss: {
     excludeEntrypoints: ['background'],
   },
+  vite: () => ({
+    plugins: [
+      {
+        name: 'escape-chrome-nonchars',
+        generateBundle(_options, bundle) {
+          const nonCharRegex = /[\uFDD0-\uFDEF\uFFFE\uFFFF]/g;
+          for (const item of Object.values(bundle)) {
+            if (item.type === 'chunk' && typeof item.code === 'string' && nonCharRegex.test(item.code)) {
+              item.code = item.code.replace(nonCharRegex, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
+            }
+          }
+        },
+      },
+    ],
+  }),
   manifest: {
     name: 'Qoder 用量统计助手',
     short_name: 'Qoder用量',
