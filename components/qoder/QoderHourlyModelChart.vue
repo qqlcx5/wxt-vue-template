@@ -24,6 +24,9 @@ const CNY_PER_USD = 7.25;
 const hoverHour = ref<number | null>(null);
 const selectedModel = ref<string | null>(null);
 
+const HOUR_MS = 60 * 60 * 1000;
+const WINDOW_HOURS = 24;
+
 function formatVal(credits: number): string {
   if (props.currency === 'usd') {
     const v = credits * USD_PER_CREDIT;
@@ -36,10 +39,23 @@ function formatVal(credits: number): string {
   return `${credits >= 10 ? Math.round(credits) : credits.toFixed(1)} cr`;
 }
 
-// 统计全天 Top 5 模型，其余归入「其他」
+// 滚动窗口：最近 24 小时（不按自然日切分，跨零点也连续）
+const windowStartMs = computed(() => {
+  const currentHourStart = dayjs().startOf('hour').valueOf();
+  return currentHourStart - (WINDOW_HOURS - 1) * HOUR_MS;
+});
+
+const windowItems = computed(() =>
+  props.histories.filter((h) => {
+    const ts = h.begin_at || h.time;
+    return ts >= windowStartMs.value && ts < windowStartMs.value + WINDOW_HOURS * HOUR_MS;
+  }),
+);
+
+// 统计窗口内 Top 5 模型，其余归入「其他」
 const modelSeries = computed(() => {
   const totals = new Map<string, number>();
-  for (const h of props.histories) {
+  for (const h of windowItems.value) {
     const m = h.model_category || 'unknown';
     totals.set(m, (totals.get(m) || 0) + (Number(h.credits) || 0));
   }
@@ -61,16 +77,23 @@ const modelSeries = computed(() => {
 const topModelSet = computed(() => new Set(modelSeries.value.filter((m) => m.name !== '其他').map((m) => m.name)));
 
 const hourlyBuckets = computed(() => {
-  const buckets = Array.from({ length: 24 }, (_, hour) => ({
-    hour,
-    label: `${String(hour).padStart(2, '0')}:00`,
-    total: 0,
-    byModel: new Map<string, number>(),
-  }));
+  const start = windowStartMs.value;
+  const buckets = Array.from({ length: WINDOW_HOURS }, (_, idx) => {
+    const bucketStart = start + idx * HOUR_MS;
+    const d = dayjs(bucketStart);
+    return {
+      hour: idx,
+      label: d.format('HH:00'),
+      dayLabel: d.format('MM-DD'),
+      isNewDay: idx === 0 || d.date() !== dayjs(bucketStart - HOUR_MS).date(),
+      total: 0,
+      byModel: new Map<string, number>(),
+    };
+  });
 
-  for (const item of props.histories) {
-    const hr = dayjs(item.begin_at || item.time).hour();
-    const b = buckets[hr];
+  for (const item of windowItems.value) {
+    const idx = Math.floor(((item.begin_at || item.time) - start) / HOUR_MS);
+    const b = buckets[idx];
     if (!b) continue;
     const rawModel = item.model_category || 'unknown';
     const mKey = topModelSet.value.has(rawModel) ? rawModel : '其他';
@@ -128,6 +151,8 @@ const stackedBars = computed(() => {
     return {
       hour: b.hour,
       label: b.label,
+      dayLabel: b.dayLabel,
+      isNewDay: b.isNewDay,
       x,
       colX: padL + b.hour * colW,
       colW,
@@ -234,7 +259,7 @@ function toggleModel(name: string) {
             :fill="seg.color"
             rx="1.5"
           />
-          <!-- X轴刻度 (每2小时) -->
+          <!-- X轴刻度 (每3小时) + 跨日标记 -->
           <text
             v-if="bar.hour % 3 === 0 || bar.hour === 23"
             :x="bar.colX + bar.colW / 2"
@@ -243,7 +268,17 @@ function toggleModel(name: string) {
             :fill="isDark ? 'rgba(226,232,240,0.55)' : 'rgba(51,65,85,0.65)'"
             style="font-size: 10px; font-family: ui-monospace, monospace"
           >
-            {{ String(bar.hour).padStart(2, '0') }}:00
+            {{ bar.label }}
+          </text>
+          <text
+            v-if="bar.isNewDay"
+            :x="bar.colX + bar.colW / 2"
+            :y="vbH - 18"
+            text-anchor="middle"
+            :fill="isDark ? 'rgba(129,140,248,0.9)' : 'rgba(79,70,229,0.9)'"
+            style="font-size: 9px; font-family: ui-monospace, monospace; font-weight: 600"
+          >
+            {{ bar.dayLabel }}
           </text>
         </g>
       </svg>
@@ -255,7 +290,7 @@ function toggleModel(name: string) {
         :class="isDark ? 'bg-[#171336]/95 border-[#322d68] text-slate-100' : 'bg-white/95 border-slate-200 text-slate-900'"
       >
         <div class="font-mono font-semibold flex items-center justify-between gap-3 mb-1">
-          <span>{{ hoveredBucket.label }}</span>
+          <span>{{ hoveredBucket.dayLabel }} {{ hoveredBucket.label }}</span>
           <span>{{ formatVal(hoveredBucket.total) }}</span>
         </div>
         <div v-if="hoveredBucket.items.length" class="space-y-0.5">

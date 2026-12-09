@@ -1,7 +1,8 @@
 import { browser } from 'wxt/browser';
 import { onExtensionMessage } from '@/utils/messaging';
 import { db } from '@/services/db';
-import { fetchQoderDashboard, QoderAuthError } from '@/services/qoder';
+import { evaluateBurnSeverity, fetchQoderDashboard, QoderAuthError } from '@/services/qoder';
+import { buildRuleContext, evaluateAdvice } from '@/services/qoderRules';
 import type { QoderAccountSnapshot, QoderAlertState, QoderDashboardData, QoderSavedCookie, QoderSettings, TimeRangeKey } from '@/types/qoder';
 
 const QODER_CACHE_KEY = 'qoder_dashboard_cache';
@@ -45,16 +46,18 @@ async function updateQoderBadge(data: QoderDashboardData, settings: QoderSetting
         ? data.kpi.effectiveRemainingCredits ?? data.kpi.remainingCredits
         : data.kpi.todayCredits;
     const text = formatBadgeText(val);
-    const alertMult = settings.burnRateAlertMultiplier ?? 3;
+    const sigma = settings.burnRateAlertMultiplier ?? 3;
+    const f = data.finops;
+    const sev = f ? evaluateBurnSeverity(f.recent15mCredits, f.recent1hCredits, f.z15m, f.z1h, sigma) : 'none';
     const isCritical =
       (data.kpi.orgPool?.usage_percentage ?? 0) >= 95 ||
       data.kpi.burnRate >= 1.5 ||
-      (data.finops?.velocityMultiplier ?? 0) >= alertMult ||
+      sev === 'fast' ||
       (settings.dailyWarningThreshold > 0 && data.kpi.todayCredits >= settings.dailyWarningThreshold);
     const isWarning =
       (data.kpi.orgPool?.usage_percentage ?? 0) >= 85 ||
       data.kpi.burnRate >= 1.1 ||
-      (data.finops?.velocityMultiplier ?? 0) >= alertMult * 0.7;
+      sev === 'slow';
     await browser.action.setBadgeText({ text });
     await browser.action.setBadgeBackgroundColor({
       color: isCritical ? '#F43F5E' : isWarning ? '#F59E0B' : '#6366F1',
@@ -169,15 +172,17 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
 
   await updateQoderBadge(data, settings);
 
-  // 低打扰智能告警评估（Google SRE 15m AND 1h 双窗口防抖，带 4 小时冷却期与自动消警）
+  // 低打扰智能告警评估（SPC 双窗口 z 值 + 4 小时冷却期与自动消警）
   if (settings.enableSmartAlerts !== false) {
     const alertRes = await browser.storage.local.get(QODER_ALERT_KEY);
     const prevAlert = alertRes[QODER_ALERT_KEY] as QoderAlertState | undefined;
     const cooldownOk = !prevAlert?.triggeredAt || Date.now() - prevAlert.triggeredAt > 4 * 60 * 60 * 1000;
-    const alertMult = settings.burnRateAlertMultiplier ?? 3;
-    const vel1h = data.finops?.velocityMultiplier ?? 0;
-    const vel15m = data.finops?.velocity15mMultiplier ?? 0;
-    const sreSev = data.finops?.sreBurnSeverity ?? 'none';
+    const sigmaThreshold = settings.burnRateAlertMultiplier ?? 3;
+    const f = data.finops;
+    const sreSev = f
+      ? evaluateBurnSeverity(f.recent15mCredits, f.recent1hCredits, f.z15m, f.z1h, sigmaThreshold)
+      : 'none';
+    const advice = evaluateAdvice(buildRuleContext(data, sreSev));
     const poolPct = data.kpi.orgPool?.usage_percentage ?? data.kpi.usagePercentage;
 
     let nextAlert: QoderAlertState | null = null;
@@ -188,19 +193,12 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
         title: poolPct >= 90 ? `额度池已使用 ${poolPct}%` : `今日消耗已达预警线`,
         detail: `有效余量 ${Math.round(data.kpi.effectiveRemainingCredits)} cr，建议切换轻量模型或控制长上下文。`,
       };
-    } else if (sreSev === 'fast' || (vel15m >= alertMult && vel1h >= alertMult)) {
+    } else if (advice.level === 'slow') {
       nextAlert = {
         triggeredAt: Date.now(),
         level: sreSev === 'fast' ? 'critical' : 'warning',
-        title: `双窗口快烧告警：15m ${vel15m.toFixed(1)}x · 1h ${vel1h.toFixed(1)}x`,
-        detail: data.finops?.actionHint || '短/长窗口速率同时超标，请检查长会话上下文或切换轻量模型。',
-      };
-    } else if (sreSev === 'slow') {
-      nextAlert = {
-        triggeredAt: Date.now(),
-        level: 'warning',
-        title: `慢烧提醒：15m ${vel15m.toFixed(1)}x · 1h ${vel1h.toFixed(1)}x`,
-        detail: '持续高于 7 日基线 2x 以上，留意当前任务配速节奏。',
+        title: advice.title,
+        detail: advice.reasons.length ? `${advice.detail}（${advice.reasons.join('；')}）` : advice.detail,
       };
     }
 

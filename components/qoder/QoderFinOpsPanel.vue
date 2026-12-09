@@ -1,7 +1,9 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import dayjs from 'dayjs';
-import { Badge, Empty, Progress, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
+import { Badge, Empty, Progress, SegmentedControl, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
+import { evaluateBurnSeverity } from '@/services/qoder';
+import { buildRuleContext, evaluateAdvice } from '@/services/qoderRules';
 import type { DisplayCurrency, QoderAlertState, QoderDashboardData } from '@/types/qoder';
 
 const props = withDefaults(
@@ -12,6 +14,7 @@ const props = withDefaults(
     numberUnit?: 'en' | 'zh';
     activeAlert?: QoderAlertState | null;
     alertMultiplier?: number;
+    safeSpendBasis?: 'workday' | 'calendar';
   }>(),
   {
     isDark: true,
@@ -19,17 +22,88 @@ const props = withDefaults(
     numberUnit: 'en',
     activeAlert: null,
     alertMultiplier: 3,
+    safeSpendBasis: 'workday',
   },
 );
 
 const emit = defineEmits<{
   (e: 'dismiss-alert'): void;
+  (e: 'update:safeSpendBasis', value: 'workday' | 'calendar'): void;
 }>();
 
 const USD_PER_CREDIT = 0.0132;
 const CNY_PER_USD = 7.25;
 
 const finops = computed(() => props.dashboard.finops);
+
+const burnSeverity = computed(() => {
+  const f = finops.value;
+  if (!f) return 'none';
+  return evaluateBurnSeverity(f.recent15mCredits, f.recent1hCredits, f.z15m, f.z1h, props.alertMultiplier);
+});
+
+const safeSpendBasisOptions = [
+  { value: 'workday', label: '工作日', icon: 'i-lucide-briefcase' },
+  { value: 'calendar', label: '自然日', icon: 'i-lucide-calendar-days' },
+];
+
+function handleBasisChange(val: unknown) {
+  if (val === 'workday' || val === 'calendar') emit('update:safeSpendBasis', val);
+}
+
+const safeSpendLimit = computed(() => {
+  const f = finops.value;
+  if (!f) return 0;
+  return props.safeSpendBasis === 'calendar' ? f.dynamicDailyCalendarCredits : f.dynamicDailyWorkdayCredits;
+});
+
+/** 今日可烧 = 今日安全线 − 今日已用；负数即已透支 */
+const safeToSpend = computed(() => safeSpendLimit.value - props.dashboard.kpi.todayCredits);
+
+const safeSpendTone = computed<'ample' | 'tight' | 'over'>(() => {
+  if (safeToSpend.value < 0) return 'over';
+  if (safeSpendLimit.value > 0 && safeToSpend.value / safeSpendLimit.value < 0.3) return 'tight';
+  return 'ample';
+});
+
+const safeSpendUsedPct = computed(() => {
+  if (safeSpendLimit.value <= 0) return 0;
+  return Math.min(100, Math.round((props.dashboard.kpi.todayCredits / safeSpendLimit.value) * 100));
+});
+
+const advice = computed(() => {
+  const f = finops.value;
+  if (!f) return null;
+  const ctx = buildRuleContext(props.dashboard, burnSeverity.value);
+  ctx.safeToSpend = safeToSpend.value;
+  return evaluateAdvice(ctx);
+});
+
+const adviceMeta = computed(() => {
+  const level = advice.value?.level ?? 'hold';
+  if (level === 'slow') {
+    return {
+      badge: '降速',
+      icon: 'i-lucide-trending-down',
+      tone: 'text-rose-400',
+      badgeTone: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+    };
+  }
+  if (level === 'push') {
+    return {
+      badge: '冲',
+      icon: 'i-lucide-rocket',
+      tone: 'text-emerald-400',
+      badgeTone: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    };
+  }
+  return {
+    badge: '保持',
+    icon: 'i-lucide-pause-circle',
+    tone: 'text-amber-400',
+    badgeTone: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  };
+});
 
 function formatAmount(credits: number): string {
   if (!Number.isFinite(credits)) return '0';
@@ -136,6 +210,113 @@ const cardClass = computed(() =>
         </button>
       </div>
 
+      <!-- 今日可烧 Safe-to-Spend：只给一个数 + 口径切换 -->
+      <div :class="cardClass" class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <span class="i-lucide-wallet w-3.5 h-3.5 text-indigo-400" />
+            今日可烧
+          </span>
+          <SegmentedControl
+            :model-value="safeSpendBasis"
+            :options="safeSpendBasisOptions"
+            class="!w-auto"
+            @update:model-value="handleBasisChange"
+          />
+        </div>
+
+        <div class="flex items-end justify-between gap-2">
+          <div
+            class="text-2xl font-bold font-mono tracking-tight"
+            :class="
+              safeSpendTone === 'over' ? 'text-rose-400' : safeSpendTone === 'tight' ? 'text-amber-400' : 'text-emerald-400'
+            "
+          >
+            {{ safeToSpend < 0 ? `超支 ${formatAmount(Math.abs(safeToSpend))}` : formatAmount(safeToSpend) }}
+          </div>
+          <span
+            class="text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0"
+            :class="
+              safeSpendTone === 'over'
+                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                : safeSpendTone === 'tight'
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            "
+          >
+            {{ safeSpendTone === 'over' ? '已超安全线' : safeSpendTone === 'tight' ? '余量紧张' : '充裕' }}
+          </span>
+        </div>
+
+        <Progress :model-value="safeSpendUsedPct" class="h-1.5" />
+        <div class="flex items-center justify-between text-[10px] opacity-65 font-mono">
+          <span>今日已用 {{ formatAmount(dashboard.kpi.todayCredits) }} / {{ formatAmount(safeSpendLimit) }}</span>
+          <span>{{ safeSpendUsedPct }}%</span>
+        </div>
+
+        <div
+          class="text-[10px] leading-snug px-2 py-1 rounded-md border flex items-start gap-1.5"
+          :class="isDark ? 'bg-white/[0.03] border-white/10 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'"
+        >
+          <span class="i-lucide-info w-3 h-3 shrink-0 mt-0.5 opacity-70" />
+          <span>
+            {{
+              safeSpendBasis === 'workday'
+                ? '工作日口径：剩余额度只摊到剩余工作日，周末不占预算，节奏最紧、也最不容易月底翻车。'
+                : '自然日口径：剩余额度摊到含周末的每一天，数字更好看，但周末不干活时会把额度提前吃掉，月末容易被迫降速。'
+            }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 规则化建议（三档：冲 / 保持 / 降速） -->
+      <div v-if="advice" :class="cardClass" class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <span :class="[adviceMeta.icon, adviceMeta.tone]" class="w-3.5 h-3.5" />
+            {{ advice.title }}
+          </span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0" :class="adviceMeta.badgeTone">
+            {{ adviceMeta.badge }}
+          </span>
+        </div>
+        <p class="text-[11px] opacity-80 leading-relaxed">{{ advice.detail }}</p>
+        <ul v-if="advice.reasons.length" class="space-y-0.5">
+          <li
+            v-for="(r, idx) in advice.reasons"
+            :key="idx"
+            class="text-[10px] opacity-65 font-mono flex items-start gap-1"
+          >
+            <span class="i-lucide-dot w-3 h-3 shrink-0 -mt-0.5" />
+            <span>{{ r }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 健康分拆解：短板优先（OEE 思路，任一维崩掉必须显形） -->
+      <div :class="cardClass" class="space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold inline-flex items-center gap-1.5">
+            <span class="i-lucide-activity w-3.5 h-3.5 text-indigo-400" />
+            健康分拆解 {{ finops.healthScore }}/100 · {{ finops.healthLabel }}
+          </span>
+          <span class="text-[10px] opacity-60">短板优先，未取到数据的分量不计入</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div v-for="part in finops.healthBreakdown" :key="part.key" class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span :class="part.key === finops.weakestHealthKey ? 'text-amber-400 font-semibold' : 'opacity-80'">
+                {{ part.label }}
+                <template v-if="part.key === finops.weakestHealthKey"> · 短板</template>
+              </span>
+              <span class="font-mono">{{ part.available ? `${part.score}/${part.max}` : '暂无' }}</span>
+            </div>
+            <Progress :model-value="part.available ? Math.round((part.score / part.max) * 100) : 0" class="h-1.5" />
+            <div class="text-[10px] opacity-60 truncate">{{ part.detail }}</div>
+          </div>
+        </div>
+      </div>
+
       <!-- 顶部 3 卡：重置倒计时与动态日均预算 / 1h 速率倍率 / 效率诊断 -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
         <!-- 1. 周期重置倒计时 & 动态再平衡预算 -->
@@ -183,14 +364,14 @@ const cardClass = computed(() =>
               variant="outline"
               class="text-[10px] px-1.5 py-0 font-mono"
               :class="
-                finops.velocityMultiplier >= alertMultiplier
+                burnSeverity === 'fast'
                   ? 'border-rose-500/40 text-rose-400'
-                  : finops.velocityMultiplier >= 1.5
+                  : burnSeverity === 'slow'
                     ? 'border-amber-500/40 text-amber-400'
                     : 'border-emerald-500/40 text-emerald-400'
               "
             >
-              {{ finops.velocityMultiplier.toFixed(1) }}x 基线
+              {{ finops.velocityMultiplier.toFixed(1) }}x · {{ finops.z1h.toFixed(1) }}σ
             </Badge>
           </div>
           <div class="text-lg font-bold font-mono tracking-tight">
@@ -199,12 +380,14 @@ const cardClass = computed(() =>
           </div>
           <div class="text-[11px] opacity-70 space-y-1">
             <div class="flex items-center justify-between font-mono">
-              <span>15m 短窗 (SRE防抖)</span>
-              <span>{{ finops.velocity15mMultiplier.toFixed(1) }}x ({{ formatAmount(finops.recent15mCredits) }})</span>
+              <span>15m 短窗 (SRE 防抖)</span>
+              <span>{{ finops.z15m.toFixed(1) }}σ · {{ formatAmount(finops.recent15mCredits) }}</span>
             </div>
             <div class="flex items-center justify-between font-mono">
-              <span>7日基线 · 阈值</span>
-              <span>{{ formatAmount(finops.baseline1hCredits) }}/h · ≥{{ alertMultiplier }}x</span>
+              <span>
+                {{ finops.baselineSource === 'seasonal' ? `同刻基线 (${finops.baselineSampleDays}日)` : '7日基线' }} · 阈值
+              </span>
+              <span>{{ formatAmount(finops.baseline1hCredits) }}/h · ≥{{ alertMultiplier }}σ</span>
             </div>
           </div>
         </div>

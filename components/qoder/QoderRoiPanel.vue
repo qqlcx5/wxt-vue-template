@@ -63,7 +63,7 @@ const funnelRows = computed(() => {
       label: '3. Git 提交落袋',
       value: a.committedAiLines,
       pctOfBase: Math.max(4, Math.round((a.committedAiLines / base) * 100)),
-      tag: `留存率 ${a.survivalRate.toFixed(1)}%`,
+      tag: `提交转化 ${a.commitConversionRate.toFixed(1)}%`,
       barClass: 'bg-emerald-400',
     },
   ];
@@ -115,14 +115,14 @@ const commitLinePath = computed(() => {
 const lowYieldCount = computed(() => (roi.value?.dailyRoi ?? []).filter((d) => d.isLowYieldDay).length);
 const hoveredDay = computed(() => (hoverIdx.value !== null ? dailyPoints.value[hoverIdx.value] ?? null : null));
 
-// 全链路桑基流向图（算力消耗 -> 采纳转化 -> 落袋提交 vs 修正损耗）
+// 全链路桑基流向图（算力消耗 -> 采纳转化 -> Git 落袋 / 未落袋）
 const sankeyData = computed(() => {
   const a = roi.value;
   if (!a) return null;
   const totalCredits = props.dashboard.kpi.rangeTotalCredits || 0;
   const accepted = Math.max(0, a.acceptedLines);
   const committed = Math.max(0, Math.min(accepted, a.committedAiLines));
-  const reworked = Math.max(0, accepted - committed);
+  const uncommitted = Math.max(0, accepted - committed);
   const rejected = Math.max(0, a.suggestedLines - accepted);
 
   const maxH = 84;
@@ -134,7 +134,7 @@ const sankeyData = computed(() => {
     suggested: a.suggestedLines,
     accepted,
     committed,
-    reworked,
+    uncommitted,
     rejected,
     survH,
     rewH,
@@ -162,11 +162,12 @@ function ribbonPath(x1: number, y1Top: number, y1Bot: number, x2: number, y2Top:
             <Tooltip>
               <TooltipTrigger as-child>
                 <Badge variant="outline" class="text-[10px] font-mono cursor-help border-amber-500/35 text-amber-400">
-                  修正/迭代损耗 {{ roi.reworkLossRate.toFixed(1) }}%
+                  采纳后未落袋 {{ roi.uncommittedRate.toFixed(1) }}%
                 </Badge>
               </TooltipTrigger>
               <TooltipContent>
-                采纳后在多轮对话中被修改、覆盖或未提交的比例 (100% - 留存率)
+                分子为 Git 提交 diff 行、分母为 Agent 编辑采纳行，两者口径不同源，可能超过 100%。
+                未落袋包含「未提交」与「口径差异」，不等于代码被返工或删除。
               </TooltipContent>
             </Tooltip>
           </div>
@@ -296,10 +297,10 @@ function ribbonPath(x1: number, y1Top: number, y1Bot: number, x2: number, y2Top:
             fill="#ffffff"
             style="font-size: 10px; font-weight: 600"
           >
-            落袋 {{ sankeyData.committed.toLocaleString() }} 行 ({{ roi.survivalRate.toFixed(0) }}%)
+            落袋 {{ sankeyData.committed.toLocaleString() }} 行 ({{ roi.commitConversionRate.toFixed(0) }}%)
           </text>
 
-          <!-- Node 3B: 修正/迭代损耗 -->
+          <!-- Node 3B: 采纳后未落袋 -->
           <rect x="540" :y="14 + sankeyData.survH + 4" width="132" :height="sankeyData.rewH" rx="6" fill="#f43f5e" fill-opacity="0.78" />
           <text
             x="606"
@@ -308,7 +309,7 @@ function ribbonPath(x1: number, y1Top: number, y1Bot: number, x2: number, y2Top:
             fill="#ffffff"
             style="font-size: 10px; font-weight: 600"
           >
-            修正损耗 {{ sankeyData.reworked.toLocaleString() }} 行
+            未落袋 {{ sankeyData.uncommitted.toLocaleString() }} 行
           </text>
         </svg>
       </div>

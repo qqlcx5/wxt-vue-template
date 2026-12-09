@@ -21,7 +21,8 @@ export type ChartTabKey =
   | 'heatmap'
   | 'insights'
   | 'finops'
-  | 'roi';
+  | 'roi'
+  | 'attribution';
 
 export type DisplayCurrency = 'credits' | 'usd' | 'cny';
 
@@ -305,13 +306,34 @@ export interface QoderFinOpsGovernance {
   recent15mCredits: number;
   baseline15mCredits: number;
   velocity15mMultiplier: number;
+  /** 基线来源：seasonal = 近两日同钟点窗口中位数；global = 7 日均值折算 */
+  baselineSource: 'seasonal' | 'global';
+  /** 参与季节性基线的有效历史天数 */
+  baselineSampleDays: number;
+  /** 稳健离散度 (1.4826 × MAD) 与相对基线的 z 值 (SPC 控制图) */
+  sigma1h: number;
+  sigma15m: number;
+  z1h: number;
+  z15m: number;
   sreBurnSeverity: 'none' | 'slow' | 'fast';
   /** 运动科学 ACWR 急慢性负荷比 (近7天均值 ÷ 区间基线均值) */
   acwr: number;
   acwrZone: 'underload' | 'sweet-spot' | 'overload';
-  /** 暗驾驶舱综合健康分 (0-100: 配额节奏40 + 上下文效率30 + 代码落袋ROI 30) */
+  /** 综合健康分 (0-100，仅统计可用分量并按可用满分归一化) */
   healthScore: number;
   healthLabel: string;
+  healthBreakdown: Array<{
+    key: 'pace' | 'context' | 'roi';
+    label: string;
+    score: number;
+    max: number;
+    available: boolean;
+    detail: string;
+  }>;
+  /** 得分率最低的可用分量（OEE 短板优先） */
+  weakestHealthKey: 'pace' | 'context' | 'roi';
+  /** 规则化建议引擎输出（三档：冲 / 保持 / 降速） */
+  advice: QoderAdvice;
 }
 
 export interface QoderAlertState {
@@ -381,8 +403,13 @@ export interface QoderCodeRoiAnalytics {
   totalCommittedLines: number;
   aiShareRate: number;
   acceptanceRate: number;
-  survivalRate: number;
-  reworkLossRate: number;
+  /**
+   * 采纳 → Git 提交转化率。分子为 Git 提交 diff 行、分母为 Agent 编辑采纳行，两者不同源，
+   * 可能超过 100%，不等于代码留存率或返工率，仅作趋势参考。
+   */
+  commitConversionRate: number;
+  uncommittedRate: number;
+  uncommittedAcceptedLines: number;
   creditsPer100CommittedLines: number;
   cnyPer100CommittedLines: number;
   committedLinesPerCny: number;
@@ -422,6 +449,38 @@ export interface QoderDashboardData {
   heatmap?: QoderHeatmapResponse;
   finops?: QoderFinOpsGovernance;
   analytics?: QoderCodeRoiAnalytics;
+  attribution?: QoderAttribution;
+}
+
+export type QoderAdviceLevel = 'push' | 'hold' | 'slow';
+
+export interface QoderAdvice {
+  ruleId: string;
+  level: QoderAdviceLevel;
+  title: string;
+  detail: string;
+  reasons: string[];
+}
+
+/** NILM 式消耗分解：把总表读数拆到各个维度 */
+export interface QoderAttributionItem {
+  key: string;
+  label: string;
+  credits: number;
+  calls: number;
+  tokens: number;
+  percentage: number;
+  avgCreditsPerCall: number;
+}
+
+export interface QoderAttribution {
+  windowLabel: string;
+  totalCredits: number;
+  totalCalls: number;
+  byKind: QoderAttributionItem[];
+  byOperation: QoderAttributionItem[];
+  bySource: QoderAttributionItem[];
+  bySession: QoderAttributionItem[];
 }
 
 export interface QoderSettings {
@@ -434,6 +493,10 @@ export interface QoderSettings {
   numberUnit: 'en' | 'zh';
   enableSmartAlerts?: boolean;
   burnRateAlertMultiplier?: number;
+  /** 今日可烧的计算口径 */
+  safeSpendBasis?: 'workday' | 'calendar';
+  /** 用户勾选要显示的面板，缺省表示全部显示 */
+  visibleTabs?: ChartTabKey[];
 }
 
 export interface QoderSavedCookie {

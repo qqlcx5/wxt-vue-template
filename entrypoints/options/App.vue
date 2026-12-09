@@ -72,9 +72,9 @@ const numberUnitOptions = [
 ];
 
 const alertMultiplierOptions = [
-  { value: '2', label: '2x 基线（敏感）' },
-  { value: '3', label: '3x 基线（推荐）' },
-  { value: '5', label: '5x 基线（仅极端峰值）' },
+  { value: '2', label: '2σ（敏感）' },
+  { value: '3', label: '3σ（推荐）' },
+  { value: '5', label: '5σ（仅极端峰值）' },
 ];
 
 const alertMultiplierStr = computed({
@@ -455,8 +455,11 @@ onUnmounted(() => {
           </div>
 
           <div class="space-y-1.5">
-            <span class="opacity-75 block font-medium">1h 速率告警倍率阈值</span>
+            <span class="opacity-75 block font-medium">速率告警灵敏度（σ 阈值）</span>
             <Select v-model="alertMultiplierStr" :options="alertMultiplierOptions" />
+            <p class="text-[11px] opacity-60">
+              基线取近两日同一钟点窗口的消耗中位数，15m 与 1h 双窗口同时越过该 σ 数才告警。
+            </p>
           </div>
         </div>
       </Card>

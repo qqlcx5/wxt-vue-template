@@ -1,9 +1,12 @@
 import dayjs from 'dayjs';
+import { buildRuleContext, evaluateAdvice } from '@/services/qoderRules';
 import type {
   DayOffsetKey,
   QoderAiCodeDailyTrend,
   QoderAiCodeOverview,
   QoderAiCodeRankingResponse,
+  QoderAttribution,
+  QoderAttributionItem,
   QoderBigModelCredits,
   QoderBurndownPoint,
   QoderCodeRoiAnalytics,
@@ -15,6 +18,7 @@ import type {
   QoderHeatmapResponse,
   QoderHourlyPoint,
   QoderJoinedOrg,
+  QoderKpiStats,
   QoderModelStat,
   QoderOrgSharedUsages,
   QoderSessionStat,
@@ -176,6 +180,67 @@ function computeMedian(nums: number[]): number {
   const midVal = sorted[mid] ?? 0;
   const prevVal = sorted[mid - 1] ?? midVal;
   return sorted.length % 2 !== 0 ? midVal : (prevVal + midVal) / 2;
+}
+
+/** 稳健离散度：1.4826 × MAD（小样本下退化为半极差），并用 baseline 比例兜底避免除零 */
+function computeRobustSigma(samples: number[], baseline: number): number {
+  const med = computeMedian(samples);
+  const mad = computeMedian(samples.map((v) => Math.abs(v - med)));
+  return Math.max(baseline * 0.3, 1.4826 * mad);
+}
+
+/** 低于该绝对消耗量一律不告警，避免基线极小时把零星调用判成异常 */
+const MIN_ALERT_CREDITS_15M = 2;
+const MIN_ALERT_CREDITS_1H = 5;
+
+export type QoderBurnSeverity = 'none' | 'slow' | 'fast';
+
+/**
+ * SPC 双窗口判级：短/长窗口 z 值同时越限才算异常（等价 Google SRE 多窗口燃烧率）。
+ * 长窗口定级、短窗口负责快速恢复，避免单窗口抖动误报。
+ */
+export function evaluateBurnSeverity(
+  recent15m: number,
+  recent1h: number,
+  z15m: number,
+  z1h: number,
+  sigmaThreshold = 3,
+): QoderBurnSeverity {
+  if (recent15m < MIN_ALERT_CREDITS_15M || recent1h < MIN_ALERT_CREDITS_1H) return 'none';
+  if (z15m >= sigmaThreshold && z1h >= sigmaThreshold) return 'fast';
+  if (z15m >= sigmaThreshold - 1 && z1h >= sigmaThreshold - 1) return 'slow';
+  return 'none';
+}
+
+/** NILM 式分解：按指定维度聚合消耗，输出占比与单次均价 */
+function buildAttributionItems(
+  histories: QoderUsageHistoryItem[],
+  pick: (h: QoderUsageHistoryItem) => string,
+  totalCredits: number,
+  limit = 8,
+): QoderAttributionItem[] {
+  const map = new Map<string, { credits: number; calls: number; tokens: number }>();
+  for (const h of histories) {
+    const key = pick(h) || 'unknown';
+    const cur = map.get(key) ?? { credits: 0, calls: 0, tokens: 0 };
+    cur.credits += Number(h.credits) || 0;
+    cur.calls += 1;
+    cur.tokens += Number(h.total_tokens) || 0;
+    map.set(key, cur);
+  }
+
+  return [...map.entries()]
+    .map(([key, v]) => ({
+      key,
+      label: key,
+      credits: v.credits,
+      calls: v.calls,
+      tokens: v.tokens,
+      percentage: totalCredits > 0 ? (v.credits / totalCredits) * 100 : 0,
+      avgCreditsPerCall: v.calls > 0 ? v.credits / v.calls : 0,
+    }))
+    .sort((a, b) => b.credits - a.credits)
+    .slice(0, limit);
 }
 
 function buildTodayBreakdowns(histories: QoderUsageHistoryItem[]): {
@@ -682,12 +747,45 @@ export async function fetchQoderDashboard(
   const dynamicDailyWorkdayCredits = effectiveRemainingCredits / effectiveDivisor;
   const todayPaceRatio = remainingDailyAvg > 0 ? todayCredits / remainingDailyAvg : 0;
 
+  const DAY_MS = 24 * 60 * 60 * 1000;
   const oneHourAgoMs = nowMs - 60 * 60 * 1000;
-  const recent1hCredits = todaySnap.histories
-    .filter((h) => (h.begin_at || h.time) >= oneHourAgoMs)
-    .reduce((sum, h) => sum + (h.credits || 0), 0);
-  const baseline1hCredits = Math.max(1, (workdayAvg7d || dailyAvg || 10) / 10);
+  const fifteenMinAgoMs = nowMs - 15 * 60 * 1000;
+  const windowCredits = (items: QoderUsageHistoryItem[], startMs: number, endMs: number) =>
+    items
+      .filter((h) => {
+        const ts = h.begin_at || h.time;
+        return ts >= startMs && ts < endMs;
+      })
+      .reduce((sum, h) => sum + (h.credits || 0), 0);
+
+  const recent1hCredits = windowCredits(todaySnap.histories, oneHourAgoMs, nowMs);
+  const recent15mCredits = windowCredits(todaySnap.histories, fifteenMinAgoMs, nowMs);
+
+  // 季节性基线：取近两日「同一钟点窗口」的消耗中位数，避免把「本来就在加班」误判成异常
+  const samples1h: number[] = [];
+  const samples15m: number[] = [];
+  for (let d = 1; d <= 2; d++) {
+    const shift = d * DAY_MS;
+    samples1h.push(windowCredits(recentHistories, oneHourAgoMs - shift, nowMs - shift));
+    samples15m.push(windowCredits(recentHistories, fifteenMinAgoMs - shift, nowMs - shift));
+  }
+
+  const globalBaseline1h = Math.max(1, (workdayAvg7d || dailyAvg || 10) / 10);
+  const seasonal1h = computeMedian(samples1h);
+  const baselineSource: QoderFinOpsGovernance['baselineSource'] = seasonal1h > 0 ? 'seasonal' : 'global';
+  const baselineSampleDays = samples1h.filter((v) => v > 0).length;
+  const baseline1hCredits = baselineSource === 'seasonal' ? seasonal1h : globalBaseline1h;
+  const seasonal15m = computeMedian(samples15m);
+  const baseline15mCredits =
+    baselineSource === 'seasonal' && seasonal15m > 0 ? seasonal15m : Math.max(0.25, baseline1hCredits / 4);
+
   const velocityMultiplier = recent1hCredits / baseline1hCredits;
+  const velocity15mMultiplier = recent15mCredits / baseline15mCredits;
+  const sigma1h = computeRobustSigma(samples1h, baseline1hCredits);
+  const sigma15m = computeRobustSigma(samples15m, baseline15mCredits);
+  const z1h = (recent1hCredits - baseline1hCredits) / sigma1h;
+  const z15m = (recent15mCredits - baseline15mCredits) / sigma15m;
+  const sreBurnSeverity = evaluateBurnSeverity(recent15mCredits, recent1hCredits, z15m, z1h, 3);
 
   const avgTokensPerCall = todayCalls > 0 ? todayTokens / todayCalls : 0;
   const avgCreditsPerCall = todayCalls > 0 ? todayCredits / todayCalls : 0;
@@ -745,26 +843,14 @@ export async function fetchQoderDashboard(
     }))
     .sort((a, b) => b.tokensPerCredit - a.tokensPerCredit);
 
-  const fifteenMinAgoMs = nowMs - 15 * 60 * 1000;
-  const recent15mCredits = todaySnap.histories
-    .filter((h) => (h.begin_at || h.time) >= fifteenMinAgoMs)
-    .reduce((sum, h) => sum + (h.credits || 0), 0);
-  const baseline15mCredits = Math.max(0.25, baseline1hCredits / 4);
-  const velocity15mMultiplier = recent15mCredits / baseline15mCredits;
-  const sreBurnSeverity: QoderFinOpsGovernance['sreBurnSeverity'] =
-    velocity15mMultiplier >= 6 && velocityMultiplier >= 3
-      ? 'fast'
-      : velocity15mMultiplier >= 2 && velocityMultiplier >= 2
-        ? 'slow'
-        : 'none';
-
   const acwr = dailyAvg > 0 ? workdayAvg7d / dailyAvg : 1;
   const acwrZone: QoderFinOpsGovernance['acwrZone'] =
     acwr > 1.35 ? 'overload' : acwr < 0.75 ? 'underload' : 'sweet-spot';
 
-  const paceScore =
-    burnRate <= 1.0 ? 40 : burnRate <= 1.3 ? 32 : burnRate <= 1.6 ? 20 : 8;
-  const poolPenalty = isPoolConstrained ? 8 : 0;
+  const paceScore = Math.max(
+    0,
+    (burnRate <= 1.0 ? 40 : burnRate <= 1.3 ? 32 : burnRate <= 1.6 ? 20 : 8) - (isPoolConstrained ? 8 : 0),
+  );
   const contextScore =
     spikeVerdict === 'healthy'
       ? 30
@@ -773,6 +859,10 @@ export async function fetchQoderDashboard(
         : spikeVerdict === 'high-output'
           ? 25
           : 12;
+
+  let roiScore = 0;
+  let roiAvailable = false;
+  let roiDetail = '暂无 AI 代码产出数据';
 
   const finops: QoderFinOpsGovernance = {
     resetMsLeft,
@@ -786,6 +876,12 @@ export async function fetchQoderDashboard(
     recent15mCredits,
     baseline15mCredits,
     velocity15mMultiplier,
+    baselineSource,
+    baselineSampleDays,
+    sigma1h,
+    sigma15m,
+    z1h,
+    z15m,
     sreBurnSeverity,
     avgTokensPerCall,
     avgCreditsPerCall,
@@ -798,8 +894,11 @@ export async function fetchQoderDashboard(
     unitEconomics,
     acwr,
     acwrZone,
-    healthScore: Math.max(0, Math.min(100, paceScore - poolPenalty + contextScore + 24)),
-    healthLabel: '稳健甜区',
+    healthScore: 0,
+    healthLabel: '',
+    healthBreakdown: [],
+    weakestHealthKey: 'pace',
+    advice: { ruleId: 'pending', level: 'hold', title: '', detail: '', reasons: [] },
   };
 
   // 10. 构建「AI 代码产出与 ROI 漏斗」联合分析（算力成本 × 建议/采纳/提交代码）
@@ -816,8 +915,9 @@ export async function fetchQoderDashboard(
     const aiShareRate = aiOverview?.aiShareRate ?? (totalCommittedLines > 0 ? (committedAiLines / totalCommittedLines) * 100 : 0);
 
     const acceptanceRate = suggestedLines > 0 ? Math.min(100, (acceptedLines / suggestedLines) * 100) : 0;
-    const survivalRate = acceptedLines > 0 ? Math.min(100, (committedAiLines / acceptedLines) * 100) : 0;
-    const reworkLossRate = acceptedLines > 0 ? Math.max(0, 100 - survivalRate) : 0;
+    const commitConversionRate = acceptedLines > 0 ? (committedAiLines / acceptedLines) * 100 : 0;
+    const uncommittedAcceptedLines = Math.max(0, acceptedLines - committedAiLines);
+    const uncommittedRate = acceptedLines > 0 ? Math.max(0, 100 - commitConversionRate) : 0;
 
     const rangeCny = rangeTotalCredits * 0.0132 * 7.25;
     const creditsPer100CommittedLines = committedAiLines > 0 ? (rangeTotalCredits / committedAiLines) * 100 : 0;
@@ -876,8 +976,9 @@ export async function fetchQoderDashboard(
       totalCommittedLines,
       aiShareRate,
       acceptanceRate,
-      survivalRate,
-      reworkLossRate,
+      commitConversionRate,
+      uncommittedRate,
+      uncommittedAcceptedLines,
       creditsPer100CommittedLines,
       cnyPer100CommittedLines,
       committedLinesPerCny,
@@ -887,65 +988,109 @@ export async function fetchQoderDashboard(
       repoRankings: aiRanking?.items ?? [],
     };
 
-    // 融合代码落袋 ROI 重算综合健康分（0-100）
-    const roiScore =
-      committedAiLines === 0 && acceptedLines === 0
-        ? 24
-        : Math.round(Math.min(30, (acceptanceRate / 100) * 15 + Math.min(1, survivalRate / 35) * 15));
-    finops.healthScore = Math.max(0, Math.min(100, paceScore - poolPenalty + contextScore + roiScore));
-    finops.healthLabel =
-      finops.healthScore >= 85
-        ? '极佳甜区'
-        : finops.healthScore >= 70
-          ? '稳健可控'
-          : finops.healthScore >= 50
-            ? '需留意节奏'
-            : '建议降速省流';
-  } else {
-    finops.healthLabel =
-      finops.healthScore >= 85
-        ? '极佳甜区'
-        : finops.healthScore >= 70
-          ? '稳健可控'
-          : finops.healthScore >= 50
-            ? '需留意节奏'
-            : '建议降速省流';
+    roiAvailable = acceptedLines > 0 || committedAiLines > 0;
+    roiScore = roiAvailable
+      ? Math.round(Math.min(30, (acceptanceRate / 100) * 15 + Math.min(1, commitConversionRate / 35) * 15))
+      : 0;
+    roiDetail = roiAvailable
+      ? `采纳率 ${acceptanceRate.toFixed(1)}% · 提交转化 ${commitConversionRate.toFixed(1)}%`
+      : '暂无 AI 代码产出数据';
   }
+
+  // 11. 健康分按可用分量归一化，并标出短板（OEE 思路：任一维崩掉必须显形，不能被平均掉）
+  finops.healthBreakdown = [
+    {
+      key: 'pace',
+      label: '配额节奏',
+      score: paceScore,
+      max: 40,
+      available: true,
+      detail: `燃烧率 ${burnRate.toFixed(2)}x${isPoolConstrained ? ' · 共享池受限 -8' : ''}`,
+    },
+    {
+      key: 'context',
+      label: '上下文效率',
+      score: contextScore,
+      max: 30,
+      available: true,
+      detail: spikeTitle,
+    },
+    {
+      key: 'roi',
+      label: '代码落袋 ROI',
+      score: roiScore,
+      max: 30,
+      available: roiAvailable,
+      detail: roiDetail,
+    },
+  ];
+
+  const availableParts = finops.healthBreakdown.filter((p) => p.available);
+  const totalScore = availableParts.reduce((s, p) => s + p.score, 0);
+  const totalMax = availableParts.reduce((s, p) => s + p.max, 0);
+  finops.healthScore = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+  finops.healthLabel =
+    finops.healthScore >= 85
+      ? '极佳甜区'
+      : finops.healthScore >= 70
+        ? '稳健可控'
+        : finops.healthScore >= 50
+          ? '需留意节奏'
+          : '建议降速省流';
+  finops.weakestHealthKey = availableParts.reduce((worst, p) =>
+    p.score / p.max < worst.score / worst.max ? p : worst,
+  ).key;
+
+  // 12. NILM 式消耗归因：把近三日总消耗拆到 kind / operation / source / session
+  const attributionTotalCredits = recentHistories.reduce((s, h) => s + (Number(h.credits) || 0), 0);
+  const attribution: QoderAttribution = {
+    windowLabel: '近 3 日',
+    totalCredits: attributionTotalCredits,
+    totalCalls: recentHistories.length,
+    byKind: buildAttributionItems(recentHistories, (h) => h.kind, attributionTotalCredits),
+    byOperation: buildAttributionItems(recentHistories, (h) => h.operation, attributionTotalCredits),
+    bySource: buildAttributionItems(recentHistories, (h) => h.source, attributionTotalCredits),
+    bySession: buildAttributionItems(recentHistories, (h) => h.session_id, attributionTotalCredits),
+  };
+
+  const kpi: QoderKpiStats = {
+    todayCredits,
+    todayCalls,
+    todayTokens,
+    remainingCredits,
+    effectiveRemainingCredits,
+    isPoolConstrained,
+    cycleElapsedPercentage,
+    usedCredits,
+    limitCredits,
+    usagePercentage,
+    remainingWorkdays,
+    remainingCalendarDays,
+    remainingDailyAvg,
+    dailyMedian,
+    dailyAvg,
+    rangeTotalCredits,
+    peakCredits,
+    peakDate,
+    isOrgShared,
+    orgName: orgJoined?.detail?.name,
+    orgPool: orgShared?.organization_pool,
+    nextResetAt,
+    workdayAvg7d,
+    burnRate,
+    projectedExhaustDate,
+    projectedSurplus,
+    anomalyCountToday: todaySnap.histories.filter((h) => h.isAnomaly).length,
+  };
+
+  finops.advice = evaluateAdvice(buildRuleContext({ kpi, finops, analytics }, sreBurnSeverity));
 
   return {
     fetchedAt: Date.now(),
     range,
     user,
     plan,
-    kpi: {
-      todayCredits,
-      todayCalls,
-      todayTokens,
-      remainingCredits,
-      effectiveRemainingCredits,
-      isPoolConstrained,
-      cycleElapsedPercentage,
-      usedCredits,
-      limitCredits,
-      usagePercentage,
-      remainingWorkdays,
-      remainingCalendarDays,
-      remainingDailyAvg,
-      dailyMedian,
-      dailyAvg,
-      rangeTotalCredits,
-      peakCredits,
-      peakDate,
-      isOrgShared,
-      orgName: orgJoined?.detail?.name,
-      orgPool: orgShared?.organization_pool,
-      nextResetAt,
-      workdayAvg7d,
-      burnRate,
-      projectedExhaustDate,
-      projectedSurplus,
-      anomalyCountToday: todaySnap.histories.filter((h) => h.isAnomaly).length,
-    },
+    kpi,
     dailySeries,
     burndownSeries,
     daySnapshots,
@@ -957,5 +1102,6 @@ export async function fetchQoderDashboard(
     heatmap,
     finops,
     analytics,
+    attribution,
   };
 }

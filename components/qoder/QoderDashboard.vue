@@ -39,6 +39,7 @@ import type {
   TimeRangeKey,
 } from '@/types/qoder';
 import QoderTrendChart, { type ChartPoint } from './QoderTrendChart.vue';
+import QoderAttributionPanel from './QoderAttributionPanel.vue';
 import QoderBurndownChart from './QoderBurndownChart.vue';
 import QoderFinOpsPanel from './QoderFinOpsPanel.vue';
 import QoderHeatmap from './QoderHeatmap.vue';
@@ -76,6 +77,16 @@ const showPoints = ref(true);
 const showLabels = ref(true);
 const activeAlert = ref<QoderAlertState | null>(null);
 const alertMultiplier = ref(3);
+
+const healthTooltip = computed(() => {
+  const f = dashboard.value?.finops;
+  if (!f) return '';
+  const parts = f.healthBreakdown
+    .map((p) => `${p.label} ${p.available ? `${p.score}/${p.max}` : '暂无'}`)
+    .join(' · ');
+  const weakest = f.healthBreakdown.find((p) => p.key === f.weakestHealthKey);
+  return `综合健康分 ${f.healthScore}/100（${f.healthLabel}）· ${parts}${weakest ? ` · 短板：${weakest.label}` : ''}`;
+});
 const savedAccounts = ref<QoderAccountSnapshot[]>([]);
 const switchingAccount = ref(false);
 
@@ -251,9 +262,54 @@ const chartTabOptions: Array<{ value: ChartTabKey; label: string }> = [
   { value: 'today-trend', label: '24h' },
   { value: 'heatmap', label: '热力图' },
   { value: 'insights', label: '洞察' },
+  { value: 'attribution', label: '归因' },
   { value: 'finops', label: 'FinOps' },
   { value: 'roi', label: '效能ROI' },
 ];
+
+// 面板自选：未设置或全部取消时视为「全部显示」
+const visibleTabs = ref<ChartTabKey[]>([]);
+
+function isTabVisible(key: ChartTabKey): boolean {
+  return visibleTabs.value.length === 0 || visibleTabs.value.includes(key);
+}
+
+const visibleChartTabOptions = computed(() => chartTabOptions.filter((o) => isTabVisible(o.value)));
+
+async function toggleTabVisibility(key: ChartTabKey) {
+  const current = visibleTabs.value.length === 0 ? chartTabOptions.map((o) => o.value) : [...visibleTabs.value];
+  const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+  if (next.length === 0) {
+    triggerToast('至少保留一个面板', 'info');
+    return;
+  }
+  const ordered = chartTabOptions.map((o) => o.value).filter((k) => next.includes(k));
+  visibleTabs.value = ordered;
+  try {
+    await sendToBackground('qoder-update-settings', { visibleTabs: ordered });
+  } catch {}
+}
+
+const safeSpendBasis = ref<'workday' | 'calendar'>('workday');
+
+watch(visibleTabs, () => {
+  if (!isTabVisible(activeTab.value)) {
+    activeTab.value = visibleChartTabOptions.value[0]?.value ?? 'daily';
+  }
+});
+
+// 再次点击已选中的 Tab 会被 ToggleGroup 取消选中，这里兜底回首个面板，避免出现空白卡片
+watch(activeTab, (next) => {
+  if (!next) activeTab.value = visibleChartTabOptions.value[0]?.value ?? 'daily';
+});
+
+async function setSafeSpendBasis(basis: 'workday' | 'calendar') {
+  if (safeSpendBasis.value === basis) return;
+  safeSpendBasis.value = basis;
+  try {
+    await sendToBackground('qoder-update-settings', { safeSpendBasis: basis });
+  } catch {}
+}
 
 const activeDaySnapshot = computed<QoderDaySnapshot | null>(() => {
   if (!dashboard.value) return null;
@@ -353,8 +409,7 @@ const plainSummary = computed(() => {
   if (!d) return null;
   const kpi = d.kpi;
   const snaps = d.daySnapshots;
-  const isDayDrill =
-    activeTab.value === 'today-detail' || activeTab.value === 'today-model' || activeTab.value === 'today-trend';
+  const isDayDrill = activeTab.value === 'today-detail' || activeTab.value === 'today-model';
 
   // 若用户正在查看「昨天」或「前天」（无论从顶栏还是子Tab），给出该日的完整闭环账单与差额对比
   if (
@@ -500,12 +555,12 @@ watch(activeRange, (next) => {
   if (next === 'yesterday') {
     selectedDay.value = 'yesterday';
     if (activeTab.value === 'daily' || activeTab.value === 'burndown') {
-      activeTab.value = 'today-trend';
+      activeTab.value = 'today-detail';
     }
   } else if (next === 'day-before') {
     selectedDay.value = 'day-before';
     if (activeTab.value === 'daily' || activeTab.value === 'burndown') {
-      activeTab.value = 'today-trend';
+      activeTab.value = 'today-detail';
     }
   } else {
     selectedDay.value = 'today';
@@ -575,33 +630,62 @@ const dailyChartPoints = computed<ChartPoint[]>(() => {
   }));
 });
 
+const HOUR_MS = 60 * 60 * 1000;
+const ROLLING_HOURS = 24;
+
+// 滚动 24 小时窗口：合并近三日明细，按小时分桶（跨零点连续，不按自然日切分）
+const rollingWindowStart = computed(() => dayjs().startOf('hour').valueOf() - (ROLLING_HOURS - 1) * HOUR_MS);
+
+const rollingHistories = computed(() => {
+  const snaps = dashboard.value?.daySnapshots;
+  if (!snaps) return dashboard.value?.todayHistories ?? [];
+  return [...snaps['day-before'].histories, ...snaps.yesterday.histories, ...snaps.today.histories];
+});
+
+function buildRollingBuckets(startMs: number) {
+  const buckets = Array.from({ length: ROLLING_HOURS }, (_, idx) => ({
+    startMs: startMs + idx * HOUR_MS,
+    credits: 0,
+    calls: 0,
+  }));
+  for (const h of rollingHistories.value) {
+    const ts = h.begin_at || h.time;
+    const idx = Math.floor((ts - startMs) / HOUR_MS);
+    const b = buckets[idx];
+    if (!b) continue;
+    b.credits += Number(h.credits) || 0;
+    b.calls += 1;
+  }
+  return buckets;
+}
+
 const hourlyChartPoints = computed<ChartPoint[]>(() => {
-  const snap = activeDaySnapshot.value;
-  if (!snap) return [];
-  const currentHour = dayjs().hour();
-  return snap.hourly
-    .filter((h) => selectedDay.value !== 'today' || h.hour <= currentHour || h.credits > 0)
-    .map((h) => ({
-      label: h.label,
-      subLabel: `${snap.label} ${h.label}`,
-      value: h.credits,
-      secondaryValue: h.cumulativeCredits,
-      calls: h.calls,
-      isHighlight: selectedDay.value === 'today' && h.hour === currentHour,
-    }));
+  let cumulative = 0;
+  const currentHourStart = dayjs().startOf('hour').valueOf();
+  return buildRollingBuckets(rollingWindowStart.value).map((b) => {
+    cumulative += b.credits;
+    return {
+      label: dayjs(b.startMs).format('HH:00'),
+      subLabel: `${dayjs(b.startMs).format('MM-DD')} ${dayjs(b.startMs).format('HH:00')}`,
+      value: b.credits,
+      secondaryValue: cumulative,
+      calls: b.calls,
+      isHighlight: b.startMs === currentHourStart,
+    };
+  });
 });
 
 const yesterdayHourlyComparePoints = computed<ChartPoint[]>(() => {
-  if (selectedDay.value !== 'today' || !dashboard.value?.daySnapshots?.yesterday) return [];
-  const currentHour = dayjs().hour();
-  return dashboard.value.daySnapshots.yesterday.hourly
-    .filter((h) => h.hour <= currentHour || (activeDaySnapshot.value?.hourly[h.hour]?.credits ?? 0) > 0)
-    .map((h) => ({
-      label: h.label,
-      value: h.credits,
-      secondaryValue: h.cumulativeCredits,
-      calls: h.calls,
-    }));
+  let cumulative = 0;
+  return buildRollingBuckets(rollingWindowStart.value - ROLLING_HOURS * HOUR_MS).map((b) => {
+    cumulative += b.credits;
+    return {
+      label: dayjs(b.startMs).format('HH:00'),
+      value: b.credits,
+      secondaryValue: cumulative,
+      calls: b.calls,
+    };
+  });
 });
 
 const availableSources = computed(() => {
@@ -720,6 +804,8 @@ function handleStorageChanged(changes: Record<string, { oldValue?: any; newValue
   if (next.currency) displayCurrency.value = next.currency;
   if (next.numberUnit) numberUnit.value = next.numberUnit;
   if (next.burnRateAlertMultiplier !== undefined) alertMultiplier.value = Number(next.burnRateAlertMultiplier) || 3;
+  if (next.safeSpendBasis) safeSpendBasis.value = next.safeSpendBasis;
+  if (Array.isArray(next.visibleTabs)) visibleTabs.value = next.visibleTabs as ChartTabKey[];
   if (next.autoRefreshMinutes !== undefined) {
     autoRefreshStr.value = String(next.autoRefreshMinutes);
   }
@@ -746,9 +832,13 @@ async function copyWeeklyDigest() {
     `### Qoder AI 效能战报 (${dayjs().format('YYYY-MM-DD')})`,
     `- **算力消耗**：今日 ${Math.round(k.todayCredits)} cr · 区间累计 ${Math.round(k.rangeTotalCredits)} cr（约 ¥${cny.toFixed(1)}）`,
     `- **有效余量**：${Math.round(k.effectiveRemainingCredits)} cr（日安全线 ${Math.round(k.remainingDailyAvg)} cr/工作日 · 距重置 ${f?.resetCountdownText ?? '—'}）`,
-    f ? `- **健康与节奏**：综合健康分 **${f.healthScore}/100**（${f.healthLabel}） · ACWR **${f.acwr.toFixed(1)}x**` : '',
+    f
+      ? `- **健康与节奏**：综合健康分 **${f.healthScore}/100**（${f.healthLabel} · 短板：${
+          f.healthBreakdown.find((p) => p.key === f.weakestHealthKey)?.label ?? '—'
+        }） · ACWR **${f.acwr.toFixed(1)}x**`
+      : '',
     a
-      ? `- **代码产出 ROI**：AI 建议 ${a.suggestedLines} 行 → 采纳 ${a.acceptedLines} 行（**${a.acceptanceRate.toFixed(1)}%**） → Git 落袋 ${a.committedAiLines} 行（留存 **${a.survivalRate.toFixed(1)}%** · AI 占比 ${a.aiShareRate.toFixed(1)}%）`
+      ? `- **代码产出 ROI**：AI 建议 ${a.suggestedLines} 行 → 采纳 ${a.acceptedLines} 行（**${a.acceptanceRate.toFixed(1)}%**） → Git 落袋 ${a.committedAiLines} 行（提交转化 **${a.commitConversionRate.toFixed(1)}%** · AI 占比 ${a.aiShareRate.toFixed(1)}%）`
       : '',
     a && a.committedAiLines > 0
       ? `- **单位经济性**：每百行有效提交 **¥${a.cnyPer100CommittedLines.toFixed(2)}**（每元产出 ${Math.round(a.committedLinesPerCny)} 行）`
@@ -776,6 +866,8 @@ onMounted(async () => {
   if (savedSettings?.burnRateAlertMultiplier) {
     alertMultiplier.value = Number(savedSettings.burnRateAlertMultiplier) || 3;
   }
+  if (savedSettings?.safeSpendBasis) safeSpendBasis.value = savedSettings.safeSpendBasis;
+  if (Array.isArray(savedSettings?.visibleTabs)) visibleTabs.value = savedSettings.visibleTabs;
 });
 
 onUnmounted(() => {
@@ -1280,9 +1372,7 @@ onUnmounted(() => {
               ACWR {{ dashboard.finops.acwr.toFixed(1) }}x
             </span>
           </Tooltip>
-          <Tooltip
-            :content="`综合健康分 ${dashboard.finops.healthScore}/100（配额节奏 40% + 上下文效率 30% + 代码落袋 ROI 30%）· ${dashboard.finops.healthLabel}`"
-          >
+          <Tooltip :content="healthTooltip">
             <span
               class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border cursor-help"
               :class="
@@ -1311,11 +1401,37 @@ onUnmounted(() => {
       >
         <!-- 主视图切换 + 上下文控件 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <SegmentedControl v-model="activeTab" :options="chartTabOptions" class="!w-auto" />
+          <div class="flex items-center gap-1.5 min-w-0">
+            <SegmentedControl v-model="activeTab" :options="visibleChartTabOptions" class="!w-auto" />
+            <DropdownMenu align="end">
+              <template #trigger>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  icon="i-lucide-layout-grid"
+                  class="!h-7 !w-7 !rounded-lg shrink-0"
+                />
+              </template>
+              <div class="px-2.5 py-1 text-[11px] font-semibold opacity-70">想看哪些面板</div>
+              <div
+                v-for="opt in chartTabOptions"
+                :key="opt.value"
+                class="flex items-center gap-2 px-2.5 py-1.5 text-xs cursor-pointer rounded-[6px] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                @click="toggleTabVisibility(opt.value)"
+              >
+                <Checkbox
+                  :model-value="isTabVisible(opt.value)"
+                  @click.stop
+                  @update:model-value="toggleTabVisibility(opt.value)"
+                />
+                <span>{{ opt.label }}</span>
+              </div>
+            </DropdownMenu>
+          </div>
 
           <div class="flex items-center gap-2.5">
             <SegmentedControl
-              v-if="activeTab === 'today-detail' || activeTab === 'today-model' || activeTab === 'today-trend'"
+              v-if="activeTab === 'today-detail' || activeTab === 'today-model'"
               v-model="selectedDay"
               :options="dayOptions"
               class="!w-auto"
@@ -1563,14 +1679,14 @@ onUnmounted(() => {
           />
         </div>
 
-        <!-- Tab 5: 24h 总量趋势 / 分模型消耗图 -->
+        <!-- Tab 5: 滚动 24h 总量趋势 / 分模型消耗图 -->
         <div v-else-if="activeTab === 'today-trend'">
           <QoderTrendChart
             v-if="hourlyViewMode === 'total'"
             :points="hourlyChartPoints"
             :compare-points="yesterdayHourlyComparePoints"
-            compare-label="昨日同刻"
-            :unit="`${activeDaySnapshot?.label || '今日'}累计 credits（柱状为每小时增量${selectedDay === 'today' ? '，青色虚线为昨日同期' : ''}）`"
+            compare-label="前 24h"
+            unit="滚动 24 小时累计 credits（柱状为每小时增量，青色虚线为前一个 24 小时窗口）"
             :show-points="showPoints"
             :show-labels="showLabels"
             :chart-style="chartStyle"
@@ -1580,7 +1696,7 @@ onUnmounted(() => {
           />
           <QoderHourlyModelChart
             v-else
-            :histories="activeDaySnapshot?.histories ?? []"
+            :histories="rollingHistories"
             :height="mode === 'popup' ? 200 : 255"
             :is-dark="isDark"
             :currency="displayCurrency"
@@ -1603,7 +1719,19 @@ onUnmounted(() => {
           <QoderInsightsPanel :dashboard="dashboard" :is-dark="isDark" />
         </div>
 
-        <!-- Tab 8: FinOps 智能治理 -->
+        <!-- Tab 8: 任务归因分解 -->
+        <div v-else-if="activeTab === 'attribution'">
+          <QoderAttributionPanel
+            v-if="dashboard?.attribution"
+            :attribution="dashboard.attribution"
+            :is-dark="isDark"
+            :currency="displayCurrency"
+            :number-unit="numberUnit"
+          />
+          <Empty v-else title="暂无归因数据" description="点击右上角「抓取数据」加载" />
+        </div>
+
+        <!-- Tab 9: FinOps 智能治理 -->
         <div v-else-if="activeTab === 'finops' && dashboard">
           <QoderFinOpsPanel
             :dashboard="dashboard"
@@ -1612,11 +1740,13 @@ onUnmounted(() => {
             :number-unit="numberUnit"
             :active-alert="activeAlert"
             :alert-multiplier="alertMultiplier"
+            :safe-spend-basis="safeSpendBasis"
             @dismiss-alert="dismissAlert"
+            @update:safe-spend-basis="setSafeSpendBasis"
           />
         </div>
 
-        <!-- Tab 9: AI 效能与 ROI 漏斗 -->
+        <!-- Tab 10: AI 效能与 ROI 漏斗 -->
         <div v-else-if="activeTab === 'roi' && dashboard">
           <QoderRoiPanel
             :dashboard="dashboard"
