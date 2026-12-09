@@ -169,13 +169,15 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
 
   await updateQoderBadge(data, settings);
 
-  // 低打扰智能告警评估（带 4 小时冷却期，避免反复骚扰）
+  // 低打扰智能告警评估（Google SRE 15m AND 1h 双窗口防抖，带 4 小时冷却期与自动消警）
   if (settings.enableSmartAlerts !== false) {
     const alertRes = await browser.storage.local.get(QODER_ALERT_KEY);
     const prevAlert = alertRes[QODER_ALERT_KEY] as QoderAlertState | undefined;
     const cooldownOk = !prevAlert?.triggeredAt || Date.now() - prevAlert.triggeredAt > 4 * 60 * 60 * 1000;
     const alertMult = settings.burnRateAlertMultiplier ?? 3;
-    const vel = data.finops?.velocityMultiplier ?? 0;
+    const vel1h = data.finops?.velocityMultiplier ?? 0;
+    const vel15m = data.finops?.velocity15mMultiplier ?? 0;
+    const sreSev = data.finops?.sreBurnSeverity ?? 'none';
     const poolPct = data.kpi.orgPool?.usage_percentage ?? data.kpi.usagePercentage;
 
     let nextAlert: QoderAlertState | null = null;
@@ -186,17 +188,27 @@ async function syncQoderDashboard(range: TimeRangeKey = 'week', includeHeatmap =
         title: poolPct >= 90 ? `额度池已使用 ${poolPct}%` : `今日消耗已达预警线`,
         detail: `有效余量 ${Math.round(data.kpi.effectiveRemainingCredits)} cr，建议切换轻量模型或控制长上下文。`,
       };
-    } else if (vel >= alertMult) {
+    } else if (sreSev === 'fast' || (vel15m >= alertMult && vel1h >= alertMult)) {
+      nextAlert = {
+        triggeredAt: Date.now(),
+        level: sreSev === 'fast' ? 'critical' : 'warning',
+        title: `双窗口快烧告警：15m ${vel15m.toFixed(1)}x · 1h ${vel1h.toFixed(1)}x`,
+        detail: data.finops?.actionHint || '短/长窗口速率同时超标，请检查长会话上下文或切换轻量模型。',
+      };
+    } else if (sreSev === 'slow') {
       nextAlert = {
         triggeredAt: Date.now(),
         level: 'warning',
-        title: `近 1 小时消耗速率达基线 ${vel.toFixed(1)}x`,
-        detail: data.finops?.actionHint || '当前调用速率显著高于近 7 日平均水平，请留意长会话上下文膨胀。',
+        title: `慢烧提醒：15m ${vel15m.toFixed(1)}x · 1h ${vel1h.toFixed(1)}x`,
+        detail: '持续高于 7 日基线 2x 以上，留意当前任务配速节奏。',
       };
     }
 
     if (nextAlert && cooldownOk) {
       await browser.storage.local.set({ [QODER_ALERT_KEY]: nextAlert });
+    } else if (!nextAlert && prevAlert && !prevAlert.dismissedAt) {
+      // Google SRE 短窗口恢复即自动消警
+      await browser.storage.local.remove(QODER_ALERT_KEY);
     }
   }
 

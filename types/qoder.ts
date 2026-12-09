@@ -20,7 +20,8 @@ export type ChartTabKey =
   | 'today-trend'
   | 'heatmap'
   | 'insights'
-  | 'finops';
+  | 'finops'
+  | 'roi';
 
 export type DisplayCurrency = 'credits' | 'usd' | 'cny';
 
@@ -300,6 +301,17 @@ export interface QoderFinOpsGovernance {
     costPer1MTokensUsd: number;
     tokensPerSecond: number;
   }>;
+  /** 近 15 分钟短窗口 vs 近 1 小时速率倍率 (Google SRE Multi-Window) */
+  recent15mCredits: number;
+  baseline15mCredits: number;
+  velocity15mMultiplier: number;
+  sreBurnSeverity: 'none' | 'slow' | 'fast';
+  /** 运动科学 ACWR 急慢性负荷比 (近7天均值 ÷ 区间基线均值) */
+  acwr: number;
+  acwrZone: 'underload' | 'sweet-spot' | 'overload';
+  /** 暗驾驶舱综合健康分 (0-100: 配额节奏40 + 上下文效率30 + 代码落袋ROI 30) */
+  healthScore: number;
+  healthLabel: string;
 }
 
 export interface QoderAlertState {
@@ -308,6 +320,89 @@ export interface QoderAlertState {
   title: string;
   detail: string;
   dismissedAt?: number;
+}
+
+export interface QoderAiCodeOverview {
+  aiShareRate: number;
+  acceptedLinesEdit: number;
+  tabCompletionCount: number;
+  weeklyActiveUserCount: number;
+  aiLinesChanged: number;
+  totalLinesChanged: number;
+  aiLinesCommitted: number;
+  totalLinesCommitted: number;
+  cumulativeActiveDays: number;
+  maxConsecutiveDays: number;
+  lastActiveDate: string;
+  sessionCount: number;
+}
+
+export interface QoderAiCodeDailyTrend {
+  groupBy: string;
+  total: number;
+  aiShare: Array<{
+    date: string;
+    aiLinesModified: number;
+    otherLinesModified: number;
+    aiShareRate: number;
+    commitCount: number;
+  }>;
+  agentEdit: {
+    byLanguage: Array<{ date: string; series: Record<string, number> }>;
+    byOutcome: Array<{
+      date: string;
+      suggestedLinesAdded: number;
+      acceptedLinesAdded: number;
+      suggestedLinesChanged: number;
+      acceptedLinesChanged: number;
+    }>;
+  };
+}
+
+export interface QoderAiCodeRepoRankItem {
+  displayName: string;
+  aiLinesChanged: number;
+  totalLinesChanged: number;
+  aiShareRate: number;
+  aiLinesRatio: number;
+}
+
+export interface QoderAiCodeRankingResponse {
+  totalItems: number;
+  page: number;
+  pageSize: number;
+  items: QoderAiCodeRepoRankItem[];
+}
+
+export interface QoderCodeRoiAnalytics {
+  suggestedLines: number;
+  acceptedLines: number;
+  committedAiLines: number;
+  totalCommittedLines: number;
+  aiShareRate: number;
+  acceptanceRate: number;
+  survivalRate: number;
+  reworkLossRate: number;
+  creditsPer100CommittedLines: number;
+  cnyPer100CommittedLines: number;
+  committedLinesPerCny: number;
+  sessionCount: number;
+  dailyRoi: Array<{
+    date: string;
+    shortDate: string;
+    credits: number;
+    suggestedLines: number;
+    acceptedLines: number;
+    committedAiLines: number;
+    aiShareRate: number;
+    isLowYieldDay: boolean;
+  }>;
+  languageStats: Array<{
+    language: string;
+    lines: number;
+    percentage: number;
+  }>;
+  repoRankings: QoderAiCodeRepoRankItem[];
 }
 
 export interface QoderDashboardData {
@@ -326,6 +421,7 @@ export interface QoderDashboardData {
   todayHourly: QoderHourlyPoint[];
   heatmap?: QoderHeatmapResponse;
   finops?: QoderFinOpsGovernance;
+  analytics?: QoderCodeRoiAnalytics;
 }
 
 export interface QoderSettings {

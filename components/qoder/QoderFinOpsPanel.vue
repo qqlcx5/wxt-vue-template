@@ -195,16 +195,16 @@ const cardClass = computed(() =>
           </div>
           <div class="text-lg font-bold font-mono tracking-tight">
             {{ formatAmount(finops.recent1hCredits) }}
-            <span class="text-[11px] font-normal opacity-60">/ 近1小时</span>
+            <span class="text-[11px] font-normal opacity-60">/ 近1h</span>
           </div>
           <div class="text-[11px] opacity-70 space-y-1">
             <div class="flex items-center justify-between font-mono">
-              <span>7日活跃小时基线</span>
-              <span>{{ formatAmount(finops.baseline1hCredits) }}/h</span>
+              <span>15m 短窗 (SRE防抖)</span>
+              <span>{{ finops.velocity15mMultiplier.toFixed(1) }}x ({{ formatAmount(finops.recent15mCredits) }})</span>
             </div>
             <div class="flex items-center justify-between font-mono">
-              <span>智能告警阈值</span>
-              <span>≥ {{ alertMultiplier }}x 触发</span>
+              <span>7日基线 · 阈值</span>
+              <span>{{ formatAmount(finops.baseline1hCredits) }}/h · ≥{{ alertMultiplier }}x</span>
             </div>
           </div>
         </div>

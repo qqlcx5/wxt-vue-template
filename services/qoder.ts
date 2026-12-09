@@ -1,8 +1,12 @@
 import dayjs from 'dayjs';
 import type {
   DayOffsetKey,
+  QoderAiCodeDailyTrend,
+  QoderAiCodeOverview,
+  QoderAiCodeRankingResponse,
   QoderBigModelCredits,
   QoderBurndownPoint,
+  QoderCodeRoiAnalytics,
   QoderDailyPoint,
   QoderDailyTrendResponse,
   QoderDashboardData,
@@ -384,7 +388,9 @@ export async function fetchQoderDashboard(
   const dayStartHour = Math.max(0, Math.min(6, options.dayStartHour ?? 0));
   const { startTime, endTime } = getRangeBounds(range, dayStartHour);
 
-  // 2. 并行拉取核心接口
+  // 2. 并行拉取核心接口（含 ai-code 代码产出与 ROI 度量接口）
+  const startDayStr = dayjs(startTime).format('YYYY-MM-DD');
+  const endDayStr = dayjs(endTime).format('YYYY-MM-DD');
   const [
     personalCreditsRes,
     orgJoinedRes,
@@ -393,6 +399,9 @@ export async function fetchQoderDashboard(
     dailyTrendRes,
     todayHistories,
     heatmapRes,
+    aiOverviewRes,
+    aiDailyRes,
+    aiRankingRes,
   ] = await Promise.allSettled([
     fetchQoderJson<QoderBigModelCredits>('/api/v2/me/usages/big_model_credits'),
     fetchQoderJson<QoderJoinedOrg>('/api/v2/me/joinedOrganization'),
@@ -407,6 +416,15 @@ export async function fetchQoderDashboard(
           `/api/v1/me/ai-conversations/credits-heatmap?userId=${encodeURIComponent(user.id)}&days=371`,
         )
       : Promise.resolve(undefined),
+    fetchQoderJson<QoderAiCodeOverview>(
+      `/api/v1/me/ai-code/stats/overview?start_date=${startTime}&end_date=${endTime}`,
+    ),
+    fetchQoderJson<QoderAiCodeDailyTrend>(
+      `/api/v2/me/ai-code/stats/daily-trend?startDay=${startDayStr}&endDay=${endDayStr}&repo_name=&primary_branch_only=false`,
+    ),
+    fetchQoderJson<QoderAiCodeRankingResponse>(
+      `/api/v1/me/ai-code/stats/ranking?start_date=${startTime}&end_date=${endTime}&group_by=repo&sort_by=aiLinesChanged&order=descend&page=1&page_size=8`,
+    ),
   ]);
 
   const personalCredits = personalCreditsRes.status === 'fulfilled' ? personalCreditsRes.value : undefined;
@@ -416,6 +434,9 @@ export async function fetchQoderDashboard(
   const dailyTrend = dailyTrendRes.status === 'fulfilled' ? dailyTrendRes.value : undefined;
   const recentHistories = todayHistories.status === 'fulfilled' ? todayHistories.value : [];
   const heatmap = heatmapRes.status === 'fulfilled' ? heatmapRes.value : undefined;
+  const aiOverview = aiOverviewRes.status === 'fulfilled' ? aiOverviewRes.value : undefined;
+  const aiDaily = aiDailyRes.status === 'fulfilled' ? aiDailyRes.value : undefined;
+  const aiRanking = aiRankingRes.status === 'fulfilled' ? aiRankingRes.value : undefined;
 
   // 3. 按 今天 / 昨天 / 前天 分桶聚合（支持自定义 dayStartHour 日界线与同刻对齐）
   const logicalNow = dayjs().subtract(dayStartHour, 'hour');
@@ -724,6 +745,35 @@ export async function fetchQoderDashboard(
     }))
     .sort((a, b) => b.tokensPerCredit - a.tokensPerCredit);
 
+  const fifteenMinAgoMs = nowMs - 15 * 60 * 1000;
+  const recent15mCredits = todaySnap.histories
+    .filter((h) => (h.begin_at || h.time) >= fifteenMinAgoMs)
+    .reduce((sum, h) => sum + (h.credits || 0), 0);
+  const baseline15mCredits = Math.max(0.25, baseline1hCredits / 4);
+  const velocity15mMultiplier = recent15mCredits / baseline15mCredits;
+  const sreBurnSeverity: QoderFinOpsGovernance['sreBurnSeverity'] =
+    velocity15mMultiplier >= 6 && velocityMultiplier >= 3
+      ? 'fast'
+      : velocity15mMultiplier >= 2 && velocityMultiplier >= 2
+        ? 'slow'
+        : 'none';
+
+  const acwr = dailyAvg > 0 ? workdayAvg7d / dailyAvg : 1;
+  const acwrZone: QoderFinOpsGovernance['acwrZone'] =
+    acwr > 1.35 ? 'overload' : acwr < 0.75 ? 'underload' : 'sweet-spot';
+
+  const paceScore =
+    burnRate <= 1.0 ? 40 : burnRate <= 1.3 ? 32 : burnRate <= 1.6 ? 20 : 8;
+  const poolPenalty = isPoolConstrained ? 8 : 0;
+  const contextScore =
+    spikeVerdict === 'healthy'
+      ? 30
+      : spikeVerdict === 'idle'
+        ? 28
+        : spikeVerdict === 'high-output'
+          ? 25
+          : 12;
+
   const finops: QoderFinOpsGovernance = {
     resetMsLeft,
     resetCountdownText,
@@ -733,6 +783,10 @@ export async function fetchQoderDashboard(
     recent1hCredits,
     baseline1hCredits,
     velocityMultiplier,
+    recent15mCredits,
+    baseline15mCredits,
+    velocity15mMultiplier,
+    sreBurnSeverity,
     avgTokensPerCall,
     avgCreditsPerCall,
     tokensPerCredit,
@@ -742,7 +796,121 @@ export async function fetchQoderDashboard(
     actionHint,
     bloatedSessions,
     unitEconomics,
+    acwr,
+    acwrZone,
+    healthScore: Math.max(0, Math.min(100, paceScore - poolPenalty + contextScore + 24)),
+    healthLabel: '稳健甜区',
   };
+
+  // 10. 构建「AI 代码产出与 ROI 漏斗」联合分析（算力成本 × 建议/采纳/提交代码）
+  let analytics: QoderCodeRoiAnalytics | undefined;
+  if (aiOverview || aiDaily) {
+    const outcomes = aiDaily?.agentEdit?.byOutcome ?? [];
+    const suggestedSum = outcomes.reduce((s, o) => s + (o.suggestedLinesChanged || o.suggestedLinesAdded || 0), 0);
+    const acceptedSum = outcomes.reduce((s, o) => s + (o.acceptedLinesChanged || o.acceptedLinesAdded || 0), 0);
+
+    const acceptedLines = acceptedSum > 0 ? acceptedSum : aiOverview?.acceptedLinesEdit ?? 0;
+    const suggestedLines = suggestedSum > 0 ? suggestedSum : acceptedLines;
+    const committedAiLines = aiOverview?.aiLinesCommitted ?? aiDaily?.total ?? 0;
+    const totalCommittedLines = aiOverview?.totalLinesCommitted ?? aiOverview?.totalLinesChanged ?? 0;
+    const aiShareRate = aiOverview?.aiShareRate ?? (totalCommittedLines > 0 ? (committedAiLines / totalCommittedLines) * 100 : 0);
+
+    const acceptanceRate = suggestedLines > 0 ? Math.min(100, (acceptedLines / suggestedLines) * 100) : 0;
+    const survivalRate = acceptedLines > 0 ? Math.min(100, (committedAiLines / acceptedLines) * 100) : 0;
+    const reworkLossRate = acceptedLines > 0 ? Math.max(0, 100 - survivalRate) : 0;
+
+    const rangeCny = rangeTotalCredits * 0.0132 * 7.25;
+    const creditsPer100CommittedLines = committedAiLines > 0 ? (rangeTotalCredits / committedAiLines) * 100 : 0;
+    const cnyPer100CommittedLines = committedAiLines > 0 ? (rangeCny / committedAiLines) * 100 : 0;
+    const committedLinesPerCny = rangeCny > 0 ? committedAiLines / rangeCny : 0;
+
+    const shareByDate = new Map((aiDaily?.aiShare ?? []).map((x) => [x.date, x]));
+    const outcomeByDate = new Map(outcomes.map((x) => [x.date, x]));
+    const creditsByDate = new Map(dailySeries.map((x) => [x.date, x.credits]));
+    const allDates = Array.from(
+      new Set([
+        ...dailySeries.map((d) => d.date),
+        ...(aiDaily?.aiShare ?? []).map((d) => d.date),
+      ]),
+    ).sort();
+
+    const dailyRoi = allDates.map((date) => {
+      const cr = creditsByDate.get(date) ?? 0;
+      const sh = shareByDate.get(date);
+      const out = outcomeByDate.get(date);
+      const committed = sh?.aiLinesModified ?? 0;
+      return {
+        date,
+        shortDate: dayjs(date).format('MM-DD'),
+        credits: cr,
+        suggestedLines: out?.suggestedLinesChanged ?? 0,
+        acceptedLines: out?.acceptedLinesChanged ?? 0,
+        committedAiLines: committed,
+        aiShareRate: sh?.aiShareRate ?? 0,
+        isLowYieldDay: cr >= Math.max(80, dailyAvg * 1.1) && committed < 30,
+      };
+    });
+
+    const langMap = new Map<string, number>();
+    for (const dayItem of aiDaily?.agentEdit?.byLanguage ?? []) {
+      for (const [lang, cnt] of Object.entries(dayItem.series || {})) {
+        if (cnt > 0) {
+          langMap.set(lang, (langMap.get(lang) || 0) + cnt);
+        }
+      }
+    }
+    const langTotal = Array.from(langMap.values()).reduce((s, v) => s + v, 0);
+    const languageStats = Array.from(langMap.entries())
+      .map(([language, lines]) => ({
+        language,
+        lines,
+        percentage: langTotal > 0 ? (lines / langTotal) * 100 : 0,
+      }))
+      .sort((a, b) => b.lines - a.lines)
+      .slice(0, 8);
+
+    analytics = {
+      suggestedLines,
+      acceptedLines,
+      committedAiLines,
+      totalCommittedLines,
+      aiShareRate,
+      acceptanceRate,
+      survivalRate,
+      reworkLossRate,
+      creditsPer100CommittedLines,
+      cnyPer100CommittedLines,
+      committedLinesPerCny,
+      sessionCount: aiOverview?.sessionCount ?? 0,
+      dailyRoi,
+      languageStats,
+      repoRankings: aiRanking?.items ?? [],
+    };
+
+    // 融合代码落袋 ROI 重算综合健康分（0-100）
+    const roiScore =
+      committedAiLines === 0 && acceptedLines === 0
+        ? 24
+        : Math.round(Math.min(30, (acceptanceRate / 100) * 15 + Math.min(1, survivalRate / 35) * 15));
+    finops.healthScore = Math.max(0, Math.min(100, paceScore - poolPenalty + contextScore + roiScore));
+    finops.healthLabel =
+      finops.healthScore >= 85
+        ? '极佳甜区'
+        : finops.healthScore >= 70
+          ? '稳健可控'
+          : finops.healthScore >= 50
+            ? '需留意节奏'
+            : '建议降速省流';
+  } else {
+    finops.healthLabel =
+      finops.healthScore >= 85
+        ? '极佳甜区'
+        : finops.healthScore >= 70
+          ? '稳健可控'
+          : finops.healthScore >= 50
+            ? '需留意节奏'
+            : '建议降速省流';
+  }
 
   return {
     fetchedAt: Date.now(),
@@ -788,5 +956,6 @@ export async function fetchQoderDashboard(
     todayHourly,
     heatmap,
     finops,
+    analytics,
   };
 }

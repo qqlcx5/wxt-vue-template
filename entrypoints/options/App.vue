@@ -15,6 +15,18 @@ const activeUserId = ref('');
 const switchingId = ref<string | null>(null);
 const refreshingAll = ref(false);
 const savingSession = ref(false);
+
+const recommendedAccountId = computed(() => {
+  let bestId = '';
+  let bestRem = -1;
+  for (const acc of accounts.value) {
+    if (acc.hasSavedSession && acc.userId !== activeUserId.value && acc.effectiveRemainingCredits > bestRem) {
+      bestRem = acc.effectiveRemainingCredits;
+      bestId = acc.userId;
+    }
+  }
+  return bestId;
+});
 const settings = ref<QoderSettings>({
   autoRefreshMinutes: 15,
   badgeMode: 'today',
@@ -320,6 +332,14 @@ onUnmounted(() => {
                 class="text-[10px]"
               >
                 当前激活
+              </Badge>
+              <Badge
+                v-else-if="acc.userId === recommendedAccountId && accounts.length > 1"
+                variant="primary"
+                icon="i-lucide-sparkles"
+                class="text-[10px]"
+              >
+                ★ 推荐切换
               </Badge>
               <Badge
                 v-else-if="acc.hasSavedSession"

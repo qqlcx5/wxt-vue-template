@@ -45,6 +45,7 @@ import QoderHeatmap from './QoderHeatmap.vue';
 import QoderHourlyModelChart from './QoderHourlyModelChart.vue';
 import QoderInsightsPanel from './QoderInsightsPanel.vue';
 import QoderModelRings from './QoderModelRings.vue';
+import QoderRoiPanel from './QoderRoiPanel.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -126,14 +127,22 @@ async function handleRefreshAllAccountsFromHeader() {
 
 const accountMenuGroups = computed<DropdownGroup[]>(() => {
   const currentId = dashboard.value?.user?.id;
-  const accountActions = savedAccounts.value
-    .filter((a) => a.hasSavedSession)
-    .map((a) => ({
-      label: `${a.name} · 余 ${Math.round(a.effectiveRemainingCredits)}`,
-      icon: a.userId === currentId ? 'i-lucide-check' : 'i-lucide-user',
-      disabled: a.userId === currentId || switchingAccount.value,
-      onSelect: () => switchAccountById(a.userId),
-    }));
+  const switchable = savedAccounts.value.filter((a) => a.hasSavedSession);
+  let bestSwitchId = '';
+  let bestRemaining = -1;
+  for (const a of switchable) {
+    if (a.userId !== currentId && a.effectiveRemainingCredits > bestRemaining) {
+      bestRemaining = a.effectiveRemainingCredits;
+      bestSwitchId = a.userId;
+    }
+  }
+
+  const accountActions = switchable.map((a) => ({
+    label: `${a.name} · 余 ${Math.round(a.effectiveRemainingCredits)}${a.userId === bestSwitchId && switchable.length > 1 ? ' · ★推荐' : ''}`,
+    icon: a.userId === currentId ? 'i-lucide-check' : a.userId === bestSwitchId ? 'i-lucide-sparkles' : 'i-lucide-user',
+    disabled: a.userId === currentId || switchingAccount.value,
+    onSelect: () => switchAccountById(a.userId),
+  }));
 
   const manageActions = [
     {
@@ -243,6 +252,7 @@ const chartTabOptions: Array<{ value: ChartTabKey; label: string }> = [
   { value: 'heatmap', label: '热力图' },
   { value: 'insights', label: '洞察' },
   { value: 'finops', label: 'FinOps' },
+  { value: 'roi', label: '效能ROI' },
 ];
 
 const activeDaySnapshot = computed<QoderDaySnapshot | null>(() => {
@@ -725,6 +735,34 @@ async function dismissAlert() {
   await browser.storage.local.set({ qoder_active_alert: next });
 }
 
+async function copyWeeklyDigest() {
+  if (!dashboard.value) return;
+  const d = dashboard.value;
+  const k = d.kpi;
+  const f = d.finops;
+  const a = d.analytics;
+  const cny = k.rangeTotalCredits * USD_PER_CREDIT * CNY_PER_USD;
+  const lines = [
+    `### Qoder AI 效能战报 (${dayjs().format('YYYY-MM-DD')})`,
+    `- **算力消耗**：今日 ${Math.round(k.todayCredits)} cr · 区间累计 ${Math.round(k.rangeTotalCredits)} cr（约 ¥${cny.toFixed(1)}）`,
+    `- **有效余量**：${Math.round(k.effectiveRemainingCredits)} cr（日安全线 ${Math.round(k.remainingDailyAvg)} cr/工作日 · 距重置 ${f?.resetCountdownText ?? '—'}）`,
+    f ? `- **健康与节奏**：综合健康分 **${f.healthScore}/100**（${f.healthLabel}） · ACWR **${f.acwr.toFixed(1)}x**` : '',
+    a
+      ? `- **代码产出 ROI**：AI 建议 ${a.suggestedLines} 行 → 采纳 ${a.acceptedLines} 行（**${a.acceptanceRate.toFixed(1)}%**） → Git 落袋 ${a.committedAiLines} 行（留存 **${a.survivalRate.toFixed(1)}%** · AI 占比 ${a.aiShareRate.toFixed(1)}%）`
+      : '',
+    a && a.committedAiLines > 0
+      ? `- **单位经济性**：每百行有效提交 **¥${a.cnyPer100CommittedLines.toFixed(2)}**（每元产出 ${Math.round(a.committedLinesPerCny)} 行）`
+      : '',
+  ].filter(Boolean);
+
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    triggerToast('已复制 Markdown 效能战报到剪贴板', 'success');
+  } catch {
+    triggerToast('剪贴板复制失败，请检查页面权限', 'error');
+  }
+}
+
 onMounted(async () => {
   loadData(activeRange.value, true);
   browser.storage.onChanged.addListener(handleStorageChanged);
@@ -808,6 +846,16 @@ onUnmounted(() => {
           <span v-if="dashboard?.fetchedAt" class="text-[10px] opacity-55 mr-1 hidden sm:inline">
             更新于 {{ dayjs(dashboard.fetchedAt).format('HH:mm:ss') }}
           </span>
+          <Tooltip content="一键复制 Markdown 效能战报（适合周报/复盘）">
+            <Button
+              v-if="dashboard"
+              variant="secondary"
+              size="icon"
+              icon="i-lucide-file-text"
+              class="!h-7 !w-7 !rounded-lg"
+              @click="copyWeeklyDigest"
+            />
+          </Tooltip>
           <Tooltip content="隐私脱敏模式（隐藏用户名/组织/会话ID）">
             <Button
               variant="secondary"
@@ -1211,9 +1259,45 @@ onUnmounted(() => {
           "
           class="w-4 h-4 shrink-0 mt-0.5"
         />
-        <div>
+        <div class="flex-1 min-w-0">
           <span>{{ plainSummary.headline }}</span>
           <span class="opacity-85">{{ plainSummary.advice }}</span>
+        </div>
+        <div v-if="dashboard?.finops" class="flex items-center gap-1.5 shrink-0">
+          <Tooltip
+            :content="`ACWR 急慢性负荷比 = 近7日均值 ÷ 区间基线均值（0.75~1.35 为高效甜区，>1.35 为高负荷透支）`"
+          >
+            <span
+              class="text-[10px] font-mono px-1.5 py-0.5 rounded border cursor-help"
+              :class="
+                dashboard.finops.acwrZone === 'overload'
+                  ? 'border-rose-500/35 text-rose-400 bg-rose-500/10'
+                  : dashboard.finops.acwrZone === 'sweet-spot'
+                    ? 'border-emerald-500/35 text-emerald-400 bg-emerald-500/10'
+                    : 'border-slate-500/30 opacity-75'
+              "
+            >
+              ACWR {{ dashboard.finops.acwr.toFixed(1) }}x
+            </span>
+          </Tooltip>
+          <Tooltip
+            :content="`综合健康分 ${dashboard.finops.healthScore}/100（配额节奏 40% + 上下文效率 30% + 代码落袋 ROI 30%）· ${dashboard.finops.healthLabel}`"
+          >
+            <span
+              class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border cursor-help"
+              :class="
+                dashboard.finops.healthScore >= 75
+                  ? isDark
+                    ? 'border-white/15 bg-white/5 text-slate-200'
+                    : 'border-slate-300 bg-white text-slate-700'
+                  : dashboard.finops.healthScore >= 55
+                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                    : 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+              "
+            >
+              健康 {{ dashboard.finops.healthScore }}
+            </span>
+          </Tooltip>
         </div>
       </div>
 
@@ -1529,6 +1613,15 @@ onUnmounted(() => {
             :active-alert="activeAlert"
             :alert-multiplier="alertMultiplier"
             @dismiss-alert="dismissAlert"
+          />
+        </div>
+
+        <!-- Tab 9: AI 效能与 ROI 漏斗 -->
+        <div v-else-if="activeTab === 'roi' && dashboard">
+          <QoderRoiPanel
+            :dashboard="dashboard"
+            :is-dark="isDark"
+            :currency="displayCurrency"
           />
         </div>
       </div>
