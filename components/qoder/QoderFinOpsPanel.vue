@@ -3,8 +3,10 @@ import { computed } from 'vue';
 import dayjs from 'dayjs';
 import { Badge, Empty, Progress, SegmentedControl, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
 import { evaluateBurnSeverity } from '@/services/qoder';
+import { formatCredits, formatTokensPerUnit } from '@/services/qoderCurrency';
 import { buildRuleContext, evaluateAdvice } from '@/services/qoderRules';
 import type { DisplayCurrency, QoderAlertState, QoderDashboardData } from '@/types/qoder';
+import QoderBulletChart from './QoderBulletChart.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -30,9 +32,6 @@ const emit = defineEmits<{
   (e: 'dismiss-alert'): void;
   (e: 'update:safeSpendBasis', value: 'workday' | 'calendar'): void;
 }>();
-
-const USD_PER_CREDIT = 0.0132;
-const CNY_PER_USD = 7.25;
 
 const finops = computed(() => props.dashboard.finops);
 
@@ -105,17 +104,22 @@ const adviceMeta = computed(() => {
   };
 });
 
+const safeSpendBulletTone = computed<'ok' | 'warn' | 'bad'>(() =>
+  safeSpendTone.value === 'over' ? 'bad' : safeSpendTone.value === 'tight' ? 'warn' : 'ok',
+);
+
+/** 建议三档刻度：高亮当前档，其余灰显 */
+const adviceLevels = computed(() => {
+  const current = advice.value?.level ?? 'hold';
+  return [
+    { key: 'push', label: '冲', icon: 'i-lucide-rocket', activeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' },
+    { key: 'hold', label: '保持', icon: 'i-lucide-pause-circle', activeClass: 'bg-amber-500/20 text-amber-400 border-amber-500/40' },
+    { key: 'slow', label: '降速', icon: 'i-lucide-trending-down', activeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/40' },
+  ].map((l) => ({ ...l, active: l.key === current }));
+});
+
 function formatAmount(credits: number): string {
-  if (!Number.isFinite(credits)) return '0';
-  if (props.currency === 'usd') {
-    const v = credits * USD_PER_CREDIT;
-    return `$${v >= 100 ? v.toFixed(0) : v.toFixed(2)}`;
-  }
-  if (props.currency === 'cny') {
-    const v = credits * USD_PER_CREDIT * CNY_PER_USD;
-    return `¥${v >= 100 ? v.toFixed(0) : v.toFixed(1)}`;
-  }
-  return `${Math.round(credits)} cr`;
+  return formatCredits(credits, props.currency);
 }
 
 function formatTokens(val: number): string {
@@ -216,6 +220,16 @@ const cardClass = computed(() =>
           <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
             <span class="i-lucide-wallet w-3.5 h-3.5 text-indigo-400" />
             今日可烧
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <span class="i-lucide-help-circle w-3 h-3 opacity-55 cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>柱 = 今日已用，白线 = 今日安全线；柱越过白线即已透支后面的额度。</p>
+                <p class="mt-1">工作日口径：剩余额度只摊到剩余工作日，周末不占预算，节奏最紧、也最不容易月底翻车。</p>
+                <p>自然日口径：剩余额度摊到含周末的每一天，数字更好看，但周末不干活时会把额度提前吃掉，月末容易被迫降速。</p>
+              </TooltipContent>
+            </Tooltip>
           </span>
           <SegmentedControl
             :model-value="safeSpendBasis"
@@ -248,24 +262,15 @@ const cardClass = computed(() =>
           </span>
         </div>
 
-        <Progress :model-value="safeSpendUsedPct" class="h-1.5" />
+        <QoderBulletChart
+          :value="dashboard.kpi.todayCredits"
+          :marker="safeSpendLimit"
+          :tone="safeSpendBulletTone"
+          :is-dark="isDark"
+        />
         <div class="flex items-center justify-between text-[10px] opacity-65 font-mono">
           <span>今日已用 {{ formatAmount(dashboard.kpi.todayCredits) }} / {{ formatAmount(safeSpendLimit) }}</span>
           <span>{{ safeSpendUsedPct }}%</span>
-        </div>
-
-        <div
-          class="text-[10px] leading-snug px-2 py-1 rounded-md border flex items-start gap-1.5"
-          :class="isDark ? 'bg-white/[0.03] border-white/10 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'"
-        >
-          <span class="i-lucide-info w-3 h-3 shrink-0 mt-0.5 opacity-70" />
-          <span>
-            {{
-              safeSpendBasis === 'workday'
-                ? '工作日口径：剩余额度只摊到剩余工作日，周末不占预算，节奏最紧、也最不容易月底翻车。'
-                : '自然日口径：剩余额度摊到含周末的每一天，数字更好看，但周末不干活时会把额度提前吃掉，月末容易被迫降速。'
-            }}
-          </span>
         </div>
       </div>
 
@@ -279,6 +284,17 @@ const cardClass = computed(() =>
           <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0" :class="adviceMeta.badgeTone">
             {{ adviceMeta.badge }}
           </span>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <div
+            v-for="lv in adviceLevels"
+            :key="lv.key"
+            class="flex items-center justify-center gap-1 rounded-md border py-1 text-[10px] font-medium transition-colors"
+            :class="lv.active ? lv.activeClass : isDark ? 'border-white/10 opacity-40' : 'border-slate-200 opacity-45'"
+          >
+            <span :class="lv.icon" class="w-3 h-3" />
+            {{ lv.label }}
+          </div>
         </div>
         <p class="text-[11px] opacity-80 leading-relaxed">{{ advice.detail }}</p>
         <ul v-if="advice.reasons.length" class="space-y-0.5">
@@ -444,7 +460,7 @@ const cardClass = computed(() =>
               </div>
               <div class="text-right shrink-0 font-mono">
                 <div class="font-semibold text-emerald-400">
-                  {{ formatTokens(item.tokensPerCredit) }} tok/cr
+                  {{ formatTokensPerUnit(item.tokensPerCredit, currency, formatTokens) }}
                 </div>
                 <div class="text-[10px] opacity-65">
                   ${{ item.costPer1MTokensUsd.toFixed(2) }} / 1M tok

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
-import type { QoderBurndownPoint } from '@/types/qoder';
+import { formatAxis, formatCredits } from '@/services/qoderCurrency';
+import type { DisplayCurrency, QoderBurndownPoint } from '@/types/qoder';
 
 const props = withDefaults(
   defineProps<{
@@ -11,10 +12,12 @@ const props = withDefaults(
     projectedSurplus: number;
     isDark?: boolean;
     height?: number;
+    currency?: DisplayCurrency;
   }>(),
   {
     isDark: true,
     height: 270,
+    currency: 'credits',
   },
 );
 
@@ -32,7 +35,7 @@ const maxVal = computed(() => Math.max(100, props.limitCredits, ...props.points.
 
 const yTicks = computed(() =>
   [0, 0.25, 0.5, 0.75, 1].map((r) => ({
-    val: Math.round(maxVal.value * r),
+    val: formatAxis(maxVal.value * r, props.currency),
     y: padTop + plotH.value * (1 - r),
   })),
 );
@@ -102,12 +105,12 @@ const xTickIndices = computed(() => {
       </div>
 
       <div v-if="activeCoord" class="font-mono">
-        {{ activeCoord.point.date }} · 理想: {{ activeCoord.point.idealRemaining }}
+        {{ activeCoord.point.date }} · 理想: {{ formatCredits(activeCoord.point.idealRemaining, currency) }}
         <template v-if="activeCoord.point.actualRemaining !== undefined">
-          · 实际: <strong class="text-indigo-400">{{ activeCoord.point.actualRemaining }}</strong>
+          · 实际: <strong class="text-indigo-400">{{ formatCredits(activeCoord.point.actualRemaining, currency) }}</strong>
         </template>
         <template v-else-if="activeCoord.point.projectedRemaining !== undefined">
-          · 预测: <strong class="text-amber-400">{{ activeCoord.point.projectedRemaining }}</strong>
+          · 预测: <strong class="text-amber-400">{{ formatCredits(activeCoord.point.projectedRemaining, currency) }}</strong>
         </template>
       </div>
       <div v-else class="font-mono">
@@ -127,7 +130,7 @@ const xTickIndices = computed(() => {
             · 预计 {{ projectedExhaustDate }} 耗尽
           </template>
           <template v-else>
-            · 预计周期末结余 {{ Math.max(0, Math.round(projectedSurplus)) }}
+            · 预计周期末结余 {{ formatCredits(Math.max(0, projectedSurplus), currency) }}
           </template>
         </span>
       </div>
@@ -144,7 +147,7 @@ const xTickIndices = computed(() => {
       @mouseleave="hoverIdx = null"
     >
       <!-- Y 轴网格线 -->
-      <g v-for="tick in yTicks" :key="tick.val">
+      <g v-for="tick in yTicks" :key="tick.y">
         <line
           :x1="padLeft"
           :x2="width - padRight"

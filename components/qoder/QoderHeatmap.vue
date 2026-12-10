@@ -1,17 +1,20 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import dayjs from 'dayjs';
-import type { QoderHeatmapItem } from '@/types/qoder';
+import { formatCredits } from '@/services/qoderCurrency';
+import type { DisplayCurrency, QoderHeatmapItem } from '@/types/qoder';
 
 const props = withDefaults(
   defineProps<{
     items: QoderHeatmapItem[];
     levels?: number[];
     isDark?: boolean;
+    currency?: DisplayCurrency;
   }>(),
   {
     levels: () => [200, 600, 1500, 3000],
     isDark: true,
+    currency: 'credits',
   },
 );
 
@@ -95,17 +98,17 @@ function getLevelColor(val: number): string {
       <div class="flex items-center gap-3 flex-wrap">
         <span class="font-semibold">53 周活跃热力图</span>
         <span class="opacity-70 text-[11px]">
-          年度累计 <strong class="text-indigo-400 font-mono">{{ Math.round(stats.total) }}</strong> cr
+          年度累计 <strong class="text-indigo-400 font-mono">{{ formatCredits(stats.total, currency) }}</strong>
           · 活跃 <strong class="font-mono">{{ stats.activeDays }}</strong> 天
           · 最长连用 <strong class="text-amber-400 font-mono">{{ stats.maxStreak }}</strong> 天
         </span>
       </div>
 
       <span v-if="hoveredItem" class="font-mono text-xs text-amber-400">
-        {{ hoveredItem.date }}: <strong>{{ hoveredItem.value.toFixed(1) }}</strong> cr
+        {{ hoveredItem.date }}: <strong>{{ formatCredits(hoveredItem.value, currency) }}</strong>
       </span>
       <span v-else-if="stats.maxDate" class="text-[11px] opacity-60 font-mono">
-        峰值 {{ stats.maxDate }} ({{ Math.round(stats.maxVal) }})
+        峰值 {{ stats.maxDate }} ({{ formatCredits(stats.maxVal, currency) }})
       </span>
     </div>
 

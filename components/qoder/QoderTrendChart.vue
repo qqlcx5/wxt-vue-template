@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
+import { formatAxis, formatCredits } from '@/services/qoderCurrency';
+import type { DisplayCurrency } from '@/types/qoder';
 
 export interface ChartPoint {
   label: string;
@@ -9,6 +11,22 @@ export interface ChartPoint {
   calls?: number;
   cost?: number;
   isHighlight?: boolean;
+  /** 超出上控制限（SPC 异常点） */
+  isAlert?: boolean;
+}
+
+/** 与 points 逐点对齐的速率/倍率副轴数据 */
+export interface ChartRatePoint {
+  /** 速率（cr/h） */
+  rate?: number;
+  /** 倍率 = 速率 ÷ 同刻基线 */
+  multiplier: number;
+}
+
+/** 与 points 逐点对齐的控制带（UCL / LCL） */
+export interface ChartBandPoint {
+  lower: number;
+  upper: number;
 }
 
 const props = withDefaults(
@@ -19,11 +37,18 @@ const props = withDefaults(
     unit?: string;
     showPoints?: boolean;
     showLabels?: boolean;
+    showRate?: boolean;
+    ratePoints?: ChartRatePoint[];
+    rateLabel?: string;
+    /** 控制带（SPC 上/下控制限），与 points 逐点对齐 */
+    bandPoints?: ChartBandPoint[];
+    bandLabel?: string;
     height?: number;
     mode?: 'area' | 'cumulative';
     chartStyle?: 'line' | 'bar';
     smooth?: boolean;
     isDark?: boolean;
+    currency?: DisplayCurrency;
   }>(),
   {
     comparePoints: () => [],
@@ -31,11 +56,17 @@ const props = withDefaults(
     unit: 'credits',
     showPoints: true,
     showLabels: true,
+    showRate: false,
+    ratePoints: () => [],
+    rateLabel: '倍率',
+    bandPoints: () => [],
+    bandLabel: '控制带',
     height: 280,
     mode: 'area',
     chartStyle: 'line',
     smooth: true,
     isDark: true,
+    currency: 'credits',
   },
 );
 
@@ -54,7 +85,8 @@ const maxValue = computed(() => {
   const cmpVals = (props.comparePoints || []).map((p) =>
     props.mode === 'cumulative' ? p.secondaryValue ?? p.value : p.value,
   );
-  const rawMax = Math.max(10, ...vals, ...cmpVals);
+  const bandVals = props.bandPoints.map((b) => b.upper);
+  const rawMax = Math.max(10, ...vals, ...cmpVals, ...bandVals);
   // 向上取整到好看的刻度
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
   const step = magnitude >= 1000 ? 2500 : magnitude >= 100 ? 250 : magnitude >= 10 ? 25 : 5;
@@ -67,7 +99,7 @@ const yTicks = computed(() => {
     const val = max * ratio;
     const y = padTop + plotH.value * (1 - ratio);
     return {
-      val: ratio === 0 ? '0.00' : val >= 1000 ? String(Math.round(val)) : String(Math.round(val)),
+      val: ratio === 0 ? '0' : formatAxis(val, props.currency),
       y,
     };
   });
@@ -186,32 +218,89 @@ const labelVisibleSet = computed(() => {
   return new Set(kept.map((k) => k.idx));
 });
 
-function formatCompactVal(val: number): string {
-  if (val === 0) return '0';
-  if (val >= 100) return String(Math.round(val));
-  if (val >= 10) return val.toFixed(1).replace(/\.0$/, '');
-  return val.toFixed(1).replace(/\.0$/, '');
-}
-
 const activeCoord = computed(() => {
   if (hoverIdx.value === null) return null;
   return coords.value[hoverIdx.value] || null;
+});
+
+const rateAligned = computed(
+  () => props.showRate && props.ratePoints.length === props.points.length && props.points.length > 0,
+);
+
+const maxRate = computed(() => {
+  if (!rateAligned.value) return 2;
+  const raw = Math.max(1.6, ...props.ratePoints.map((p) => p.multiplier));
+  return Math.ceil(raw * 1.15 * 2) / 2;
+});
+
+const rateCoords = computed(() => {
+  if (!rateAligned.value) return [];
+  const n = props.points.length;
+  return props.ratePoints.map((p, i) => {
+    const x = n === 1 ? padLeft + plotW / 2 : padLeft + (i / (n - 1)) * plotW;
+    const y = padTop + plotH.value * (1 - Math.min(1, Math.max(0, p.multiplier / maxRate.value)));
+    return { x, y, point: p, index: i };
+  });
+});
+
+const ratePath = computed(() =>
+  rateCoords.value.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' '),
+);
+
+const rateBaselineY = computed(() => padTop + plotH.value * (1 - Math.min(1, 1 / maxRate.value)));
+
+const activeRate = computed(() => (activeCoord.value ? rateCoords.value[activeCoord.value.index] || null : null));
+
+const bandAligned = computed(
+  () => props.bandPoints.length === props.points.length && props.points.length > 0,
+);
+
+function bandX(i: number): number {
+  const n = props.points.length;
+  return n === 1 ? padLeft + plotW / 2 : padLeft + (i / (n - 1)) * plotW;
+}
+
+function bandY(v: number): number {
+  return padTop + plotH.value * (1 - Math.min(1, Math.max(0, v / maxValue.value)));
+}
+
+const bandPaths = computed(() => {
+  if (!bandAligned.value) return { area: '', upper: '' };
+  const upper = props.bandPoints.map((b, i) => `${i === 0 ? 'M' : 'L'} ${bandX(i).toFixed(1)} ${bandY(b.upper).toFixed(1)}`).join(' ');
+  const lowerReversed = [...props.bandPoints]
+    .map((b, i) => ({ b, i }))
+    .reverse()
+    .map(({ b, i }) => `L ${bandX(i).toFixed(1)} ${bandY(b.lower).toFixed(1)}`)
+    .join(' ');
+  return { area: `${upper} ${lowerReversed} Z`, upper };
 });
 </script>
 
 <template>
   <div class="relative w-full select-none">
     <div class="flex items-center justify-between text-[11px] mb-1 px-1">
-      <span :class="isDark ? 'text-indigo-300/80' : 'text-slate-500'">{{ unit }}</span>
+      <span :class="isDark ? 'text-indigo-300/80' : 'text-slate-500'">
+        {{ unit }}
+        <span v-if="rateAligned" class="ml-2 inline-flex items-center gap-1 text-pink-400/90">
+          <span class="w-3 h-0.5 bg-pink-400 inline-block" />
+          {{ rateLabel }}（右轴，1x = 同刻基线）
+        </span>
+      </span>
       <span v-if="activeCoord" :class="isDark ? 'text-indigo-200' : 'text-slate-700'" class="font-mono text-[11px]">
         {{ activeCoord.point.subLabel || activeCoord.point.label }}:
-        <strong class="text-indigo-400">{{ activeCoord.val.toFixed(1) }}</strong>
+        <strong class="text-indigo-400">{{ formatCredits(activeCoord.val, currency) }}</strong>
         <template v-if="activeCoord.point.calls !== undefined">
           · {{ activeCoord.point.calls }} 次
         </template>
         <template v-if="comparePoints && comparePoints[activeCoord.index]">
           <span class="opacity-65 ml-1.5">
-            ({{ compareLabel }}: {{ (mode === 'cumulative' ? comparePoints[activeCoord.index]!.secondaryValue ?? comparePoints[activeCoord.index]!.value : comparePoints[activeCoord.index]!.value).toFixed(1) }})
+            ({{ compareLabel }}: {{ formatCredits(mode === 'cumulative' ? comparePoints[activeCoord.index]!.secondaryValue ?? comparePoints[activeCoord.index]!.value : comparePoints[activeCoord.index]!.value, currency) }})
+          </span>
+        </template>
+        <template v-if="activeRate">
+          <span class="ml-1.5 text-pink-400">
+            · {{ rateLabel }} {{ activeRate.point.multiplier.toFixed(2) }}x
+            <template v-if="activeRate.point.rate !== undefined">· {{ formatCredits(activeRate.point.rate, currency) }}/h</template>
           </span>
         </template>
       </span>
@@ -235,7 +324,7 @@ const activeCoord = computed(() => {
       </defs>
 
       <!-- Y 轴网格线与刻度 -->
-      <g v-for="tick in yTicks" :key="tick.val">
+      <g v-for="tick in yTicks" :key="tick.y">
         <line
           :x1="padLeft"
           :x2="width - padRight"
@@ -252,6 +341,28 @@ const activeCoord = computed(() => {
           :fill="isDark ? '#8b8db8' : '#64748b'"
         >
           {{ tick.val }}
+        </text>
+      </g>
+
+      <!-- 控制带（SPC 上/下控制限） -->
+      <g v-if="bandAligned">
+        <path :d="bandPaths.area" fill="#f43f5e" opacity="0.07" />
+        <path
+          :d="bandPaths.upper"
+          fill="none"
+          stroke="#f43f5e"
+          stroke-width="1"
+          stroke-dasharray="5 4"
+          opacity="0.6"
+        />
+        <text
+          :x="padLeft + 4"
+          :y="bandY(bandPoints[0]!.upper) - 4"
+          style="font-size: 9px; font-family: ui-monospace, monospace"
+          fill="#f43f5e"
+          opacity="0.75"
+        >
+          UCL {{ bandLabel }}
         </text>
       </g>
 
@@ -280,7 +391,7 @@ const activeCoord = computed(() => {
           :width="Math.max(6, Math.min(28, (plotW / Math.max(1, coords.length)) * 0.72))"
           :height="Math.max(0, padTop + plotH - c.y)"
           rx="3"
-          :fill="c.point.isHighlight ? '#f59e0b' : '#818cf8'"
+          :fill="c.point.isAlert ? '#f43f5e' : c.point.isHighlight ? '#f59e0b' : '#818cf8'"
           :opacity="hoverIdx === c.index ? 1 : 0.8"
         />
       </g>
@@ -310,6 +421,54 @@ const activeCoord = computed(() => {
         />
       </template>
 
+      <!-- 速率倍率副轴：1x 基线 + 倍率折线 -->
+      <g v-if="rateAligned">
+        <line
+          :x1="padLeft"
+          :x2="width - padRight"
+          :y1="rateBaselineY"
+          :y2="rateBaselineY"
+          stroke="#f472b6"
+          stroke-width="1"
+          stroke-dasharray="6 4"
+          opacity="0.55"
+        />
+        <text
+          :x="width - padRight + 4"
+          :y="rateBaselineY + 3"
+          style="font-size: 10px; font-family: ui-monospace, monospace"
+          fill="#f472b6"
+        >
+          1x
+        </text>
+        <text
+          :x="width - padRight + 4"
+          :y="padTop + 3"
+          style="font-size: 10px; font-family: ui-monospace, monospace"
+          fill="#f472b6"
+          opacity="0.7"
+        >
+          {{ maxRate }}x
+        </text>
+        <path
+          :d="ratePath"
+          fill="none"
+          stroke="#f472b6"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          opacity="0.9"
+        />
+        <circle
+          v-for="c in rateCoords"
+          :key="'rate-' + c.index"
+          :cx="c.x"
+          :cy="c.y"
+          :r="hoverIdx === c.index ? 3.5 : 1.8"
+          fill="#f472b6"
+        />
+      </g>
+
       <!-- 悬停竖线 -->
       <line
         v-if="activeCoord"
@@ -329,7 +488,7 @@ const activeCoord = computed(() => {
           :cx="c.x"
           :cy="c.y"
           :r="hoverIdx === c.index ? 4.5 : c.point.isHighlight ? 3.5 : 2.5"
-          :fill="c.point.isHighlight ? '#f59e0b' : '#c7d2fe'"
+          :fill="c.point.isAlert ? '#f43f5e' : c.point.isHighlight ? '#f59e0b' : '#c7d2fe'"
           :stroke="isDark ? '#151230' : '#ffffff'"
           stroke-width="1.5"
         />
@@ -345,7 +504,7 @@ const activeCoord = computed(() => {
           :fill="hoverIdx === c.index ? '#fbbf24' : isDark ? '#e2e8f0' : '#334155'"
           class="pointer-events-none"
         >
-          {{ formatCompactVal(c.val) }}
+          {{ formatAxis(c.val, currency) }}
         </text>
 
         <!-- 透明热区，提升鼠标悬停体验 -->

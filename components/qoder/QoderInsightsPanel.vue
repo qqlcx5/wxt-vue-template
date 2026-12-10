@@ -2,15 +2,18 @@
 import { computed, ref } from 'vue';
 import dayjs from 'dayjs';
 import { Badge, Progress, Slider, Tooltip, TooltipProvider } from '@/components/ui';
-import type { QoderDashboardData } from '@/types/qoder';
+import { formatCredits } from '@/services/qoderCurrency';
+import type { DisplayCurrency, QoderDashboardData } from '@/types/qoder';
 
 const props = withDefaults(
   defineProps<{
     dashboard: QoderDashboardData;
     isDark?: boolean;
+    currency?: DisplayCurrency;
   }>(),
   {
     isDark: true,
+    currency: 'credits',
   },
 );
 
@@ -76,7 +79,7 @@ const funEquivalents = computed(() => {
   const cny = usd * 7.25;
   const coffees = Math.max(1, Math.round(cny / 15));
   const savedHours = Math.max(1, Math.round(total30d.value / 180));
-  return { coffees, savedHours, cny: Math.round(cny) };
+  return { coffees, savedHours, money: formatCredits(total30d.value, props.currency) };
 });
 
 // 4. 近 3 日 24 小时编码生物钟
@@ -137,8 +140,8 @@ const achievements = computed(() => {
   }
 
   return [
-    { icon: 'i-lucide-trophy', name: '千禧之战', desc: '单日消耗 ≥ 1,000 cr', unlocked: has1kToday || kpi.peakCredits >= 1000 },
-    { icon: 'i-lucide-flame', name: '八千岁', desc: '单日峰值 ≥ 8,000 cr', unlocked: has8k },
+    { icon: 'i-lucide-trophy', name: '千禧之战', desc: `单日消耗 ≥ ${formatCredits(1000, props.currency)}`, unlocked: has1kToday || kpi.peakCredits >= 1000 },
+    { icon: 'i-lucide-flame', name: '八千岁', desc: `单日峰值 ≥ ${formatCredits(8000, props.currency)}`, unlocked: has8k },
     { icon: 'i-lucide-repeat', name: '七日连击', desc: '连续活跃 ≥ 7 天', unlocked: maxStreak >= 7 },
     { icon: 'i-lucide-zap', name: '百次召唤', desc: '单日调用 ≥ 100 次', unlocked: has100Calls },
     { icon: 'i-lucide-shield-check', name: '精打细算', desc: '轻量模型占比 ≥ 60%', unlocked: hasFlashMaster },
@@ -170,7 +173,7 @@ const achievements = computed(() => {
               <span :class="rankInfo.icon" class="w-3.5 h-3.5" />
               <span>{{ rankInfo.name }}</span>
             </div>
-            <div class="text-[10px] opacity-60 font-mono">周期 {{ rankInfo.total }} cr</div>
+            <div class="text-[10px] opacity-60 font-mono">周期 {{ formatCredits(rankInfo.total, currency) }}</div>
           </div>
         </div>
 
@@ -179,7 +182,7 @@ const achievements = computed(() => {
           <div class="flex items-center justify-between text-[10px] opacity-75">
             <span class="inline-flex items-center gap-1">
               <span class="i-lucide-coffee w-3 h-3 text-amber-400" />
-              约 {{ funEquivalents.coffees }} 杯咖啡 (¥{{ funEquivalents.cny }})
+              约 {{ funEquivalents.coffees }} 杯咖啡 ({{ funEquivalents.money }})
             </span>
             <span class="inline-flex items-center gap-1">
               <span class="i-lucide-clock w-3 h-3 text-indigo-400" />
@@ -218,7 +221,7 @@ const achievements = computed(() => {
             <Tooltip
               v-for="b in rhythm24h.buckets"
               :key="b.hour"
-              :content="`${String(b.hour).padStart(2, '0')}:00 · ${b.credits.toFixed(1)} cr`"
+              :content="`${String(b.hour).padStart(2, '0')}:00 · ${formatCredits(b.credits, currency)}`"
             >
               <div
                 class="flex-1 rounded-t-[2px] transition-all cursor-pointer"

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { Badge, Empty, Progress, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
+import { formatCredits, unitSymbol, USD_PER_CREDIT, CNY_PER_USD } from '@/services/qoderCurrency';
 import type { DisplayCurrency, QoderDashboardData } from '@/types/qoder';
 
 const props = withDefaults(
@@ -15,23 +16,12 @@ const props = withDefaults(
   },
 );
 
-const USD_PER_CREDIT = 0.0132;
-const CNY_PER_USD = 7.25;
-
 const roi = computed(() => props.dashboard.analytics);
 const hoverIdx = ref<number | null>(null);
 
 function formatCost(credits: number): string {
   if (!Number.isFinite(credits) || credits <= 0) return '0';
-  if (props.currency === 'usd') {
-    const v = credits * USD_PER_CREDIT;
-    return `$${v >= 100 ? v.toFixed(0) : v.toFixed(2)}`;
-  }
-  if (props.currency === 'cny') {
-    const v = credits * USD_PER_CREDIT * CNY_PER_USD;
-    return `¥${v >= 100 ? v.toFixed(0) : v.toFixed(1)}`;
-  }
-  return `${Math.round(credits)} cr`;
+  return formatCredits(credits, props.currency);
 }
 
 const cardClass = computed(() =>
@@ -39,6 +29,15 @@ const cardClass = computed(() =>
     ? 'rounded-xl border p-3 bg-[#151230]/80 border-[#292556]'
     : 'rounded-xl border p-3 bg-white border-slate-200',
 );
+
+/** 每 1 个显示单位能换到多少提交行（后端只给每元口径） */
+const linesPerUnit = computed(() => {
+  const base = roi.value?.committedLinesPerCny ?? 0;
+  if (base <= 0) return 0;
+  if (props.currency === 'usd') return base * CNY_PER_USD;
+  if (props.currency === 'credits') return base * CNY_PER_USD * USD_PER_CREDIT;
+  return base;
+});
 
 const funnelRows = computed(() => {
   const a = roi.value;
@@ -222,9 +221,9 @@ function ribbonPath(x1: number, y1Top: number, y1Bot: number, x2: number, y2Top:
               class="rounded-lg border p-2"
               :class="isDark ? 'bg-[#1b1740]/60 border-white/[0.06]' : 'bg-slate-50 border-slate-200/80'"
             >
-              <div class="text-[10px] opacity-65">每元购买力产出提交</div>
+              <div class="text-[10px] opacity-65">每 {{ unitSymbol(currency) }} 购买力产出提交</div>
               <div class="text-base font-bold font-mono text-emerald-400 mt-0.5">
-                {{ roi.committedLinesPerCny > 0 ? `${Math.round(roi.committedLinesPerCny)} 行/¥` : '—' }}
+                {{ linesPerUnit > 0 ? `${Math.round(linesPerUnit)} 行/${unitSymbol(currency)}` : '—' }}
               </div>
               <div class="text-[10px] opacity-60 font-mono">
                 累计会话 {{ roi.sessionCount }} 次

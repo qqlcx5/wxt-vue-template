@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import dayjs from 'dayjs';
+import { buildHourlyRateSeries, extrapolatePartial, HOUR_MS, type RateBaselineContext } from '@/services/qoderRate';
+import { formatAxis, formatCredits } from '@/services/qoderCurrency';
 import type { DisplayCurrency, QoderUsageHistoryItem } from '@/types/qoder';
 
 const props = withDefaults(
@@ -9,34 +11,26 @@ const props = withDefaults(
     height?: number;
     isDark?: boolean;
     currency?: DisplayCurrency;
+    /** 无同刻历史时的小时基线兜底（cr/h） */
+    globalHourBaseline?: number;
   }>(),
   {
     height: 225,
     isDark: true,
     currency: 'credits',
+    globalHourBaseline: 1,
   },
 );
 
 const PALETTE = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#94a3b8'];
-const USD_PER_CREDIT = 0.0132;
-const CNY_PER_USD = 7.25;
 
 const hoverHour = ref<number | null>(null);
 const selectedModel = ref<string | null>(null);
 
-const HOUR_MS = 60 * 60 * 1000;
 const WINDOW_HOURS = 24;
 
 function formatVal(credits: number): string {
-  if (props.currency === 'usd') {
-    const v = credits * USD_PER_CREDIT;
-    return `$${v >= 100 ? v.toFixed(0) : v.toFixed(2)}`;
-  }
-  if (props.currency === 'cny') {
-    const v = credits * USD_PER_CREDIT * CNY_PER_USD;
-    return `¥${v >= 100 ? v.toFixed(0) : v.toFixed(1)}`;
-  }
-  return `${credits >= 10 ? Math.round(credits) : credits.toFixed(1)} cr`;
+  return formatCredits(credits, props.currency);
 }
 
 // 滚动窗口：最近 24 小时（不按自然日切分，跨零点也连续）
@@ -175,8 +169,32 @@ const hoveredBucket = computed(() => {
     }))
     .filter((i) => i.value > 0)
     .sort((a, c) => c.value - a.value);
-  return { ...b, items };
+  return { ...b, items, rate: rateSeries.value[hoverHour.value] ?? null };
 });
+
+// 逐小时速率与倍率（同钟点基线），当前小时未走完按已过分钟外推
+const rateSeries = computed(() => {
+  const ctx: RateBaselineContext = {
+    basis: 'hour',
+    globalHourBaseline: props.globalHourBaseline,
+    taskBaseline: 0,
+    dayBaseline: props.globalHourBaseline * 24,
+  };
+  const series = buildHourlyRateSeries(props.histories, windowStartMs.value, WINDOW_HOURS, ctx);
+  const elapsed = dayjs().minute() / 60;
+  const last = series[series.length - 1];
+  if (last) {
+    last.rate = extrapolatePartial(last.rate, elapsed);
+    last.multiplier = extrapolatePartial(last.multiplier, elapsed);
+  }
+  return series;
+});
+
+function multiplierTone(m: number): string {
+  if (m >= 2) return 'text-rose-400';
+  if (m >= 1.3) return 'text-amber-400';
+  return 'text-emerald-400';
+}
 
 function toggleModel(name: string) {
   selectedModel.value = selectedModel.value === name ? null : name;
@@ -229,7 +247,7 @@ function toggleModel(name: string) {
             :fill="isDark ? 'rgba(226,232,240,0.55)' : 'rgba(51,65,85,0.65)'"
             style="font-size: 10px; font-family: ui-monospace, monospace"
           >
-            {{ Math.round(maxHourTotal * step) }}
+            {{ formatAxis(maxHourTotal * step, currency) }}
           </text>
         </g>
 
@@ -292,6 +310,12 @@ function toggleModel(name: string) {
         <div class="font-mono font-semibold flex items-center justify-between gap-3 mb-1">
           <span>{{ hoveredBucket.dayLabel }} {{ hoveredBucket.label }}</span>
           <span>{{ formatVal(hoveredBucket.total) }}</span>
+        </div>
+        <div v-if="hoveredBucket.rate" class="flex items-center justify-between gap-2 text-[10px] font-mono mb-1">
+          <span class="opacity-70">速率 {{ formatVal(hoveredBucket.rate.rate) }}/h</span>
+          <span :class="multiplierTone(hoveredBucket.rate.multiplier)">
+            {{ hoveredBucket.rate.multiplier.toFixed(2) }}x · 基线 {{ formatVal(hoveredBucket.rate.baseline) }}
+          </span>
         </div>
         <div v-if="hoveredBucket.items.length" class="space-y-0.5">
           <div v-for="item in hoveredBucket.items" :key="item.name" class="flex items-center justify-between gap-2 text-[10px]">

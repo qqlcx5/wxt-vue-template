@@ -4,6 +4,8 @@ import { useDark, useToggle } from '@vueuse/core';
 import dayjs from 'dayjs';
 import { sendToBackground } from '@/utils/messaging';
 import { browser } from 'wxt/browser';
+import { buildHourlyRateSeries, computeTaskBaseline, extrapolatePartial, type RateBaselineBasis } from '@/services/qoderRate';
+import { formatCredits, unitName, unitSymbol } from '@/services/qoderCurrency';
 import {
   AccordionItem,
   AccordionRoot,
@@ -40,6 +42,7 @@ import type {
 } from '@/types/qoder';
 import QoderTrendChart, { type ChartPoint } from './QoderTrendChart.vue';
 import QoderAttributionPanel from './QoderAttributionPanel.vue';
+import QoderRatePanel from './QoderRatePanel.vue';
 import QoderBurndownChart from './QoderBurndownChart.vue';
 import QoderFinOpsPanel from './QoderFinOpsPanel.vue';
 import QoderHeatmap from './QoderHeatmap.vue';
@@ -75,6 +78,7 @@ const autoRefreshStr = ref('15');
 const privacyMode = ref(false);
 const showPoints = ref(true);
 const showLabels = ref(true);
+const showRate = ref(true);
 const activeAlert = ref<QoderAlertState | null>(null);
 const alertMultiplier = ref(3);
 
@@ -149,7 +153,7 @@ const accountMenuGroups = computed<DropdownGroup[]>(() => {
   }
 
   const accountActions = switchable.map((a) => ({
-    label: `${a.name} · 余 ${Math.round(a.effectiveRemainingCredits)}${a.userId === bestSwitchId && switchable.length > 1 ? ' · ★推荐' : ''}`,
+    label: `${a.name} · 余 ${fmt(a.effectiveRemainingCredits)}${a.userId === bestSwitchId && switchable.length > 1 ? ' · ★推荐' : ''}`,
     icon: a.userId === currentId ? 'i-lucide-check' : a.userId === bestSwitchId ? 'i-lucide-sparkles' : 'i-lucide-user',
     disabled: a.userId === currentId || switchingAccount.value,
     onSelect: () => switchAccountById(a.userId),
@@ -200,9 +204,6 @@ async function handleAutoRefreshChange(val: any) {
     triggerToast(next === '0' ? '已切换为手动抓取' : `已设置每 ${next} 分钟自动同步`, 'info');
   } catch {}
 }
-
-const USD_PER_CREDIT = 0.0132;
-const CNY_PER_USD = 7.25;
 
 const loading = ref(false);
 const errorMsg = ref('');
@@ -263,6 +264,7 @@ const chartTabOptions: Array<{ value: ChartTabKey; label: string }> = [
   { value: 'heatmap', label: '热力图' },
   { value: 'insights', label: '洞察' },
   { value: 'attribution', label: '归因' },
+  { value: 'rate', label: '速率' },
   { value: 'finops', label: 'FinOps' },
   { value: 'roi', label: '效能ROI' },
 ];
@@ -291,6 +293,15 @@ async function toggleTabVisibility(key: ChartTabKey) {
 }
 
 const safeSpendBasis = ref<'workday' | 'calendar'>('workday');
+const rateBaselineBasis = ref<RateBaselineBasis>('hour');
+
+async function setRateBaselineBasis(basis: RateBaselineBasis) {
+  if (rateBaselineBasis.value === basis) return;
+  rateBaselineBasis.value = basis;
+  try {
+    await sendToBackground('qoder-update-settings', { rateBaselineBasis: basis });
+  } catch {}
+}
 
 watch(visibleTabs, () => {
   if (!isTabVisible(activeTab.value)) {
@@ -425,8 +436,6 @@ const plainSummary = computed(() => {
           ? 'day-before'
           : selectedDay.value;
     const snap = snaps[targetDayKey];
-    const usd = snap.credits * USD_PER_CREDIT;
-    const cny = usd * CNY_PER_USD;
     const tokStr = formatTokens(snap.tokens);
     const topModel = snap.modelStats[0];
 
@@ -434,22 +443,20 @@ const plainSummary = computed(() => {
     if (targetDayKey === 'yesterday' && snaps['day-before']) {
       const prev = snaps['day-before'];
       const diffCr = snap.credits - prev.credits;
-      const diffCny = diffCr * USD_PER_CREDIT * CNY_PER_USD;
       const diffTok = snap.tokens - prev.tokens;
       const sign = diffCr >= 0 ? '多花' : '少花';
       const pct = prev.credits > 0 ? `（${diffCr >= 0 ? '+' : ''}${Math.round((diffCr / prev.credits) * 100)}%）` : '';
-      diffText = `比前天${sign} ${Math.abs(Math.round(diffCr))} 积分（${diffCr >= 0 ? '+' : '-'}¥${Math.abs(diffCny).toFixed(2)}，Token ${diffTok >= 0 ? '+' : '-'}${formatTokens(Math.abs(diffTok))}${pct}）`;
+      diffText = `比前天${sign} ${fmt(Math.abs(diffCr))}（Token ${diffTok >= 0 ? '+' : '-'}${formatTokens(Math.abs(diffTok))}${pct}）`;
     } else if (targetDayKey === 'day-before' && snaps.yesterday) {
       const next = snaps.yesterday;
       const diffCr = snap.credits - next.credits;
-      const diffCny = diffCr * USD_PER_CREDIT * CNY_PER_USD;
       const sign = diffCr >= 0 ? '多花' : '少花';
-      diffText = `比昨天${sign} ${Math.abs(Math.round(diffCr))} 积分（${diffCr >= 0 ? '+' : '-'}¥${Math.abs(diffCny).toFixed(2)}）`;
+      diffText = `比昨天${sign} ${fmt(Math.abs(diffCr))}`;
     }
 
     const modelText = topModel ? `主力模型 ${topModel.model}（占 ${topModel.percentage.toFixed(0)}%）。` : '';
     return {
-      headline: `${snap.label}（${dayjs(snap.date).format('MM-DD')}）共消耗 ${Math.round(snap.credits)} 积分（${tokStr} Token，折合 ¥${cny.toFixed(2)} / $${usd.toFixed(2)}），共 ${snap.calls} 次；`,
+      headline: `${snap.label}（${dayjs(snap.date).format('MM-DD')}）共消耗 ${fmt(snap.credits)}（${tokStr} Token），共 ${snap.calls} 次；`,
       advice: `${diffText}${diffText && modelText ? '，' : ''}${modelText}`,
       tone: 'ok' as const,
     };
@@ -465,22 +472,16 @@ const plainSummary = computed(() => {
     };
     const rLabel = labelMap[activeRange.value] || '当前区间';
     const rTotal = kpi.rangeTotalCredits;
-    const rUsd = rTotal * USD_PER_CREDIT;
-    const rCny = rUsd * CNY_PER_USD;
-    const peakInfo = kpi.peakDate ? `单日峰值 ${Math.round(kpi.peakCredits)}（${dayjs(kpi.peakDate).format('MM-DD')}）。` : '';
+    const peakInfo = kpi.peakDate ? `单日峰值 ${fmt(kpi.peakCredits)}（${dayjs(kpi.peakDate).format('MM-DD')}）。` : '';
     return {
-      headline: `${rLabel}累计消耗 ${Math.round(rTotal)} 积分（约合 ¥${rCny.toFixed(2)} / $${rUsd.toFixed(2)}），活跃日均 ${Math.round(kpi.dailyAvg)} 积分；`,
-      advice: `${peakInfo}当前剩余可用 ${Math.round(kpi.effectiveRemainingCredits)} 积分，${kpi.projectedExhaustDate ? `预计 ${kpi.projectedExhaustDate} 用完。` : `预计周期末结余 ${Math.max(0, Math.round(kpi.projectedSurplus))} 积分。`}`,
+      headline: `${rLabel}累计消耗 ${fmt(rTotal)}，活跃日均 ${fmt(kpi.dailyAvg)}；`,
+      advice: `${peakInfo}当前剩余可用 ${fmt(kpi.effectiveRemainingCredits)}，${kpi.projectedExhaustDate ? `预计 ${kpi.projectedExhaustDate} 用完。` : `预计周期末结余 ${fmt(Math.max(0, kpi.projectedSurplus))}。`}`,
       tone: kpi.isPoolConstrained ? ('danger' as const) : kpi.projectedExhaustDate ? ('warn' as const) : ('ok' as const),
     };
   }
 
-  const usd = kpi.todayCredits * USD_PER_CREDIT;
-  const cny = usd * CNY_PER_USD;
   const tokStr = formatTokens(kpi.todayTokens);
-  const parts: string[] = [
-    `今日已用 ${Math.round(kpi.todayCredits)} 积分（处理 ${tokStr} Token，约合 ¥${cny.toFixed(2)} / $${usd.toFixed(2)}）`,
-  ];
+  const parts: string[] = [`今日已用 ${fmt(kpi.todayCredits)}（处理 ${tokStr} Token）`];
 
   if (sameTimeVsYesterdayPct.value !== null) {
     const pct = Math.round(sameTimeVsYesterdayPct.value);
@@ -494,13 +495,13 @@ const plainSummary = computed(() => {
 
   if (kpi.isPoolConstrained && kpi.orgPool) {
     tone = 'danger';
-    advice = `团队共享池已用 ${kpi.orgPool.usage_percentage}%（仅剩 ${Math.round(kpi.orgPool.remaining_value)} 积分），当前实际可用受团队池限制。`;
+    advice = `团队共享池已用 ${kpi.orgPool.usage_percentage}%（仅剩 ${fmt(kpi.orgPool.remaining_value)}），当前实际可用受团队池限制。`;
   } else if (kpi.projectedExhaustDate) {
     tone = kpi.burnRate > 1.5 ? 'danger' : 'warn';
     advice = `按近 7 天工作日速度（安全线的 ${kpi.burnRate.toFixed(1)} 倍），预计 ${kpi.projectedExhaustDate} 用完，建议日常改用轻量模型。`;
   } else {
     tone = 'ok';
-    advice = `配速健康，预计本周期末还可结余约 ${Math.max(0, Math.round(kpi.projectedSurplus))} 积分，可放心使用。`;
+    advice = `配速健康，预计本周期末还可结余约 ${fmt(Math.max(0, kpi.projectedSurplus))}，可放心使用。`;
   }
 
   return {
@@ -578,16 +579,16 @@ function handleOpenFullDashboard() {
 
 function formatNum(val: number | undefined, decimals = 0): string {
   if (val === undefined || !Number.isFinite(val)) return '0';
-  if (displayCurrency.value === 'usd') {
-    const usd = val * USD_PER_CREDIT;
-    return `$${usd >= 100 ? usd.toFixed(0) : usd.toFixed(2)}`;
+  // KPI 卡片空间紧凑：积分模式只出数字，货币模式带符号
+  if (displayCurrency.value === 'credits') {
+    return decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
   }
-  if (displayCurrency.value === 'cny') {
-    const cny = val * USD_PER_CREDIT * CNY_PER_USD;
-    return `¥${cny >= 100 ? cny.toFixed(0) : cny.toFixed(2)}`;
-  }
-  if (decimals > 0) return val.toFixed(decimals);
-  return String(Math.round(val));
+  return formatCredits(val, displayCurrency.value, decimals > 0 ? decimals : undefined);
+}
+
+/** 按当前单位格式化积分（带符号） */
+function fmt(credits: number, decimals?: number): string {
+  return formatCredits(credits, displayCurrency.value, decimals);
 }
 
 async function cycleCurrency() {
@@ -686,6 +687,57 @@ const yesterdayHourlyComparePoints = computed<ChartPoint[]>(() => {
       calls: b.calls,
     };
   });
+});
+
+/** 全局小时基线：无同刻历史时的兜底（按每天 10 个工作小时折算） */
+const globalHourBaseline = computed(() => {
+  const k = dashboard.value?.kpi;
+  if (!k) return 1;
+  return Math.max(1, (k.workdayAvg7d || k.dailyAvg || 10) / 10);
+});
+
+/** 1 日口径基线：优先近 7 日工作日均值 */
+const dayBaseline = computed(() => {
+  const k = dashboard.value?.kpi;
+  if (!k) return 0;
+  return k.workdayAvg7d || k.dailyAvg || 0;
+});
+
+/** 任务口径基线：单次调用消耗中位数 */
+const taskBaseline = computed(() => computeTaskBaseline(rollingHistories.value));
+
+const rateBaselineCtx = computed(() => ({
+  basis: rateBaselineBasis.value,
+  globalHourBaseline: globalHourBaseline.value,
+  taskBaseline: taskBaseline.value,
+  dayBaseline: dayBaseline.value || globalHourBaseline.value * 24,
+}));
+
+/** 每日倍率 = 当日消耗 ÷ 近 7 日工作日均值；今日未走完的部分按已过时间外推 */
+const dailyRatePoints = computed(() => {
+  const k = dashboard.value?.kpi;
+  if (!k) return [];
+  const base = k.workdayAvg7d || k.dailyAvg || 1;
+  const dayElapsed = Math.min(1, (dayjs().hour() * 60 + dayjs().minute()) / 1440);
+  return (dashboard.value?.dailySeries ?? []).map((d) => {
+    const credits = d.isToday ? extrapolatePartial(d.credits, dayElapsed) : d.credits;
+    return { rate: credits / 24, multiplier: credits / base };
+  });
+});
+
+/** 滚动 24h 逐小时倍率 = 每小时消耗 ÷ 所选口径基线 */
+const hourlyRatePoints = computed(() => {
+  const series = buildHourlyRateSeries(
+    rollingHistories.value,
+    rollingWindowStart.value,
+    ROLLING_HOURS,
+    rateBaselineCtx.value,
+  );
+  const elapsed = dayjs().minute() / 60;
+  return series.map((p, i) => ({
+    rate: i === series.length - 1 ? extrapolatePartial(p.rate, elapsed) : p.rate,
+    multiplier: i === series.length - 1 ? extrapolatePartial(p.multiplier, elapsed) : p.multiplier,
+  }));
 });
 
 const availableSources = computed(() => {
@@ -805,6 +857,7 @@ function handleStorageChanged(changes: Record<string, { oldValue?: any; newValue
   if (next.numberUnit) numberUnit.value = next.numberUnit;
   if (next.burnRateAlertMultiplier !== undefined) alertMultiplier.value = Number(next.burnRateAlertMultiplier) || 3;
   if (next.safeSpendBasis) safeSpendBasis.value = next.safeSpendBasis;
+  if (next.rateBaselineBasis) rateBaselineBasis.value = next.rateBaselineBasis;
   if (Array.isArray(next.visibleTabs)) visibleTabs.value = next.visibleTabs as ChartTabKey[];
   if (next.autoRefreshMinutes !== undefined) {
     autoRefreshStr.value = String(next.autoRefreshMinutes);
@@ -827,11 +880,11 @@ async function copyWeeklyDigest() {
   const k = d.kpi;
   const f = d.finops;
   const a = d.analytics;
-  const cny = k.rangeTotalCredits * USD_PER_CREDIT * CNY_PER_USD;
+  const cny = k.rangeTotalCredits * 0.0132 * 7.25;
   const lines = [
     `### Qoder AI 效能战报 (${dayjs().format('YYYY-MM-DD')})`,
-    `- **算力消耗**：今日 ${Math.round(k.todayCredits)} cr · 区间累计 ${Math.round(k.rangeTotalCredits)} cr（约 ¥${cny.toFixed(1)}）`,
-    `- **有效余量**：${Math.round(k.effectiveRemainingCredits)} cr（日安全线 ${Math.round(k.remainingDailyAvg)} cr/工作日 · 距重置 ${f?.resetCountdownText ?? '—'}）`,
+    `- **算力消耗**：今日 ${fmt(k.todayCredits)} · 区间累计 ${fmt(k.rangeTotalCredits)}（约 ¥${cny.toFixed(1)}）`,
+    `- **有效余量**：${fmt(k.effectiveRemainingCredits)}（日安全线 ${fmt(k.remainingDailyAvg)}/工作日 · 距重置 ${f?.resetCountdownText ?? '—'}）`,
     f
       ? `- **健康与节奏**：综合健康分 **${f.healthScore}/100**（${f.healthLabel} · 短板：${
           f.healthBreakdown.find((p) => p.key === f.weakestHealthKey)?.label ?? '—'
@@ -867,6 +920,7 @@ onMounted(async () => {
     alertMultiplier.value = Number(savedSettings.burnRateAlertMultiplier) || 3;
   }
   if (savedSettings?.safeSpendBasis) safeSpendBasis.value = savedSettings.safeSpendBasis;
+  if (savedSettings?.rateBaselineBasis) rateBaselineBasis.value = savedSettings.rateBaselineBasis;
   if (Array.isArray(savedSettings?.visibleTabs)) visibleTabs.value = savedSettings.visibleTabs;
 });
 
@@ -1457,6 +1511,10 @@ onUnmounted(() => {
                 <Checkbox v-model="showLabels" />
                 <span>数值</span>
               </label>
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <Checkbox v-model="showRate" />
+                <span>倍率</span>
+              </label>
             </div>
           </div>
         </div>
@@ -1465,12 +1523,16 @@ onUnmounted(() => {
         <div v-if="activeTab === 'daily'">
           <QoderTrendChart
             :points="dailyChartPoints"
-            unit="credits"
+            :rate-points="dailyRatePoints"
+            :show-rate="showRate"
+            rate-label="日倍率"
+            :unit="`每日消耗（${unitSymbol(displayCurrency)}）`"
             :show-points="showPoints"
             :show-labels="showLabels"
             :chart-style="chartStyle"
             :height="mode === 'popup' ? 225 : 280"
             :is-dark="isDark"
+            :currency="displayCurrency"
             mode="area"
           />
         </div>
@@ -1485,6 +1547,7 @@ onUnmounted(() => {
             :projected-surplus="dashboard?.kpi.projectedSurplus ?? 0"
             :height="mode === 'popup' ? 220 : 270"
             :is-dark="isDark"
+            :currency="displayCurrency"
           />
         </div>
 
@@ -1526,9 +1589,8 @@ onUnmounted(() => {
               <template v-if="detailViewMode === 'list'">
                 {{ filteredHistories.length }} 条 ·
                 <strong class="text-amber-500">
-                  {{ filteredHistories.reduce((s, x) => s + (x.credits || 0), 0).toFixed(2) }}
+                  {{ fmt(filteredHistories.reduce((s, x) => s + (x.credits || 0), 0), 2) }}
                 </strong>
-                cr
               </template>
               <template v-else>
                 {{ activeDaySnapshot?.topSessions.length ?? 0 }} 个活跃会话（点击行穿透流水）
@@ -1553,7 +1615,7 @@ onUnmounted(() => {
                   <th class="py-2 px-2 font-medium">来源</th>
                   <th class="py-2 px-2 font-medium">模型</th>
                   <th class="py-2 px-2 font-medium text-right">Tokens</th>
-                  <th class="py-2 px-2.5 font-medium text-right">Credits</th>
+                  <th class="py-2 px-2.5 font-medium text-right">{{ unitName(displayCurrency) }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1592,7 +1654,7 @@ onUnmounted(() => {
                     {{ formatTokens(item.total_tokens || 0) }}
                   </td>
                   <td class="py-1.5 px-2.5 text-right font-mono font-semibold text-amber-500">
-                    {{ Number(item.credits || 0).toFixed(2) }}
+                    {{ fmt(item.credits, 2) }}
                   </td>
                 </tr>
                 <tr v-if="filteredHistories.length === 0">
@@ -1621,7 +1683,7 @@ onUnmounted(() => {
                   <th class="py-2 px-2 font-medium">主要模型</th>
                   <th class="py-2 px-2 font-medium text-right">次数</th>
                   <th class="py-2 px-2 font-medium text-right">Tokens</th>
-                  <th class="py-2 px-2.5 font-medium text-right">Credits (占比)</th>
+                  <th class="py-2 px-2.5 font-medium text-right">{{ unitName(displayCurrency) }} (占比)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1650,7 +1712,7 @@ onUnmounted(() => {
                   <td class="py-1.5 px-2 text-right font-mono opacity-80">{{ ses.calls }}</td>
                   <td class="py-1.5 px-2 text-right font-mono opacity-80">{{ formatTokens(ses.tokens) }}</td>
                   <td class="py-1.5 px-2.5 text-right font-mono">
-                    <strong class="text-amber-500">{{ ses.credits.toFixed(1) }}</strong>
+                    <strong class="text-amber-500">{{ fmt(ses.credits) }}</strong>
                     <span class="text-[10px] opacity-60 ml-1">({{ ses.percentage.toFixed(0) }}%)</span>
                   </td>
                 </tr>
@@ -1686,17 +1748,22 @@ onUnmounted(() => {
             :points="hourlyChartPoints"
             :compare-points="yesterdayHourlyComparePoints"
             compare-label="前 24h"
-            unit="滚动 24 小时累计 credits（柱状为每小时增量，青色虚线为前一个 24 小时窗口）"
+            :rate-points="hourlyRatePoints"
+            :show-rate="showRate"
+            rate-label="倍率"
+            :unit="`滚动 24 小时累计（${unitSymbol(displayCurrency)}；柱状为每小时增量，青色虚线为前一个 24 小时窗口）`"
             :show-points="showPoints"
             :show-labels="showLabels"
             :chart-style="chartStyle"
             :height="mode === 'popup' ? 225 : 280"
             :is-dark="isDark"
+            :currency="displayCurrency"
             mode="cumulative"
           />
           <QoderHourlyModelChart
             v-else
             :histories="rollingHistories"
+            :global-hour-baseline="globalHourBaseline"
             :height="mode === 'popup' ? 200 : 255"
             :is-dark="isDark"
             :currency="displayCurrency"
@@ -1710,13 +1777,14 @@ onUnmounted(() => {
             :items="dashboard.heatmap.items"
             :levels="dashboard.heatmap.levels"
             :is-dark="isDark"
+            :currency="displayCurrency"
           />
           <Empty v-else title="暂无年度热力图数据" description="点击右上角「抓取数据」加载" />
         </div>
 
         <!-- Tab 7: 趣味洞察 -->
         <div v-else-if="activeTab === 'insights' && dashboard">
-          <QoderInsightsPanel :dashboard="dashboard" :is-dark="isDark" />
+          <QoderInsightsPanel :dashboard="dashboard" :is-dark="isDark" :currency="displayCurrency" />
         </div>
 
         <!-- Tab 8: 任务归因分解 -->
@@ -1731,7 +1799,23 @@ onUnmounted(() => {
           <Empty v-else title="暂无归因数据" description="点击右上角「抓取数据」加载" />
         </div>
 
-        <!-- Tab 9: FinOps 智能治理 -->
+        <!-- Tab 9: 速率与倍率 -->
+        <div v-else-if="activeTab === 'rate'">
+          <QoderRatePanel
+            :histories="rollingHistories"
+            :global-hour-baseline="globalHourBaseline"
+            :day-baseline="dayBaseline"
+            :daily-credits="dashboard?.dailySeries.map((d) => d.credits) ?? []"
+            :remaining-credits="dashboard?.kpi.effectiveRemainingCredits ?? 0"
+            :next-reset-at="dashboard?.kpi.nextResetAt ?? 0"
+            :basis="rateBaselineBasis"
+            :is-dark="isDark"
+            :currency="displayCurrency"
+            @update:basis="setRateBaselineBasis"
+          />
+        </div>
+
+        <!-- Tab 10: FinOps 智能治理 -->
         <div v-else-if="activeTab === 'finops' && dashboard">
           <QoderFinOpsPanel
             :dashboard="dashboard"
@@ -1746,7 +1830,7 @@ onUnmounted(() => {
           />
         </div>
 
-        <!-- Tab 10: AI 效能与 ROI 漏斗 -->
+        <!-- Tab 11: AI 效能与 ROI 漏斗 -->
         <div v-else-if="activeTab === 'roi' && dashboard">
           <QoderRoiPanel
             :dashboard="dashboard"
@@ -1789,7 +1873,7 @@ onUnmounted(() => {
             />
           </div>
           <div class="text-[11px] opacity-65 flex items-center justify-between">
-            <span>组织剩余：{{ formatNum(dashboard.kpi.orgPool.remaining_value) }} cr</span>
+            <span>组织剩余：{{ fmt(dashboard.kpi.orgPool.remaining_value) }}</span>
             <span v-if="dashboard.plan" class="font-mono opacity-80">
               重置 {{ dayjs(dashboard.kpi.nextResetAt).format('MM-DD') }}
             </span>
@@ -1805,6 +1889,7 @@ onUnmounted(() => {
             :items="dashboard.heatmap.items"
             :levels="dashboard.heatmap.levels"
             :is-dark="isDark"
+            :currency="displayCurrency"
           />
         </div>
       </div>

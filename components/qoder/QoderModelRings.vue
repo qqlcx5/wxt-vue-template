@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import dayjs from 'dayjs';
 import { SegmentedControl } from '@/components/ui';
+import { formatAxis, formatCredits, unitName } from '@/services/qoderCurrency';
 import type { DisplayCurrency, QoderModelStat, QoderSourceStat, QoderUsageHistoryItem } from '@/types/qoder';
 
 const props = withDefaults(
@@ -26,13 +27,7 @@ const props = withDefaults(
 );
 
 function formatCreditsVal(credits: number): string {
-  if (props.displayCurrency === 'usd') {
-    return `$${(credits * 0.0132).toFixed(2)}`;
-  }
-  if (props.displayCurrency === 'cny') {
-    return `¥${(credits * 0.0132 * 7.25).toFixed(1)}`;
-  }
-  return credits.toFixed(1);
+  return formatCredits(credits, props.displayCurrency);
 }
 
 const PALETTE = ['#818cf8', '#22d3ee', '#34d399', '#f59e0b', '#fb7185', '#a78bfa'];
@@ -46,11 +41,11 @@ const viewOptions = [
   { value: 'rings', label: '双环', icon: 'i-lucide-pie-chart' },
 ];
 
-const metricOptions = [
-  { value: 'credits', label: 'Credits' },
+const metricOptions = computed(() => [
+  { value: 'credits', label: unitName(props.displayCurrency) },
   { value: 'tokens', label: 'Tokens' },
   { value: 'calls', label: '请求' },
-];
+]);
 
 const splitOptions = [
   { value: 'model', label: '模型' },
@@ -322,7 +317,9 @@ function getModelHealthDots(modelName: string): Array<'ok' | 'warn' | 'err' | 'e
                   {{
                     metricMode === 'tokens'
                       ? formatTokens(Math.round((curveSeries.maxVal ?? 1) * r))
-                      : Math.round((curveSeries.maxVal ?? 1) * r)
+                      : metricMode === 'calls'
+                        ? String(Math.round((curveSeries.maxVal ?? 1) * r))
+                        : formatAxis((curveSeries.maxVal ?? 1) * r, displayCurrency)
                   }}
                 </text>
               </g>
@@ -373,8 +370,8 @@ function getModelHealthDots(modelName: string): Array<'ok' | 'warn' | 'err' | 'e
                   />
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span class="text-xs font-bold font-mono text-amber-400">{{ Math.round(totalCredits) }}</span>
-                  <span class="text-[9px] opacity-60">Credits</span>
+                  <span class="text-xs font-bold font-mono text-amber-400">{{ formatCredits(totalCredits, displayCurrency) }}</span>
+                  <span class="text-[9px] opacity-60">{{ unitName(displayCurrency) }}</span>
                 </div>
               </div>
             </div>
@@ -426,11 +423,7 @@ function getModelHealthDots(modelName: string): Array<'ok' | 'warn' | 'err' | 'e
             <div class="text-[10px] opacity-65 font-mono flex flex-wrap items-center justify-between gap-1">
               <span>
                 {{ formatTokens(item.tokens) }} tok ·
-                {{
-                  displayCurrency === 'usd'
-                    ? `$${(item.credits * 0.0132).toFixed(2)}`
-                    : `¥${(item.credits * 0.0132 * 7.25).toFixed(1)}`
-                }}
+                {{ formatCreditsVal(item.credits) }}
                 <template v-if="item.tokensPerSecond > 0"> · {{ formatTokens(item.tokensPerSecond) }}/s</template>
                 · {{ item.percentage.toFixed(0) }}%
               </span>

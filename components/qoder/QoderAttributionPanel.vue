@@ -1,24 +1,25 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { Empty, Progress, SegmentedControl, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
+import { formatCredits } from '@/services/qoderCurrency';
 import type { DisplayCurrency, QoderAttribution, QoderAttributionItem } from '@/types/qoder';
 
 const props = withDefaults(
   defineProps<{
     attribution: QoderAttribution;
+    /** 归因窗口小时数，用于把累计消耗折算成速率 */
+    windowHours?: number;
     isDark?: boolean;
     currency?: DisplayCurrency;
     numberUnit?: 'en' | 'zh';
   }>(),
   {
+    windowHours: 72,
     isDark: true,
     currency: 'credits',
     numberUnit: 'en',
   },
 );
-
-const USD_PER_CREDIT = 0.0132;
-const CNY_PER_USD = 7.25;
 
 type DimensionKey = 'byKind' | 'byOperation' | 'bySource' | 'bySession';
 
@@ -35,17 +36,12 @@ const items = computed<QoderAttributionItem[]>(() => props.attribution[dimension
 
 const topItem = computed(() => items.value[0] ?? null);
 
+function rateOf(credits: number): number {
+  return credits / Math.max(1, props.windowHours);
+}
+
 function formatAmount(credits: number): string {
-  if (!Number.isFinite(credits)) return '0';
-  if (props.currency === 'usd') {
-    const v = credits * USD_PER_CREDIT;
-    return `$${v >= 100 ? v.toFixed(0) : v.toFixed(2)}`;
-  }
-  if (props.currency === 'cny') {
-    const v = credits * USD_PER_CREDIT * CNY_PER_USD;
-    return `¥${v >= 100 ? v.toFixed(0) : v.toFixed(1)}`;
-  }
-  return `${Math.round(credits)} cr`;
+  return formatCredits(credits, props.currency);
 }
 
 function formatTokens(val: number): string {
@@ -120,7 +116,7 @@ const cardClass = computed(() =>
           <Progress :model-value="Math.min(100, Math.round(item.percentage))" class="h-1.5" />
           <div class="flex items-center justify-between gap-2 text-[10px] opacity-65 font-mono">
             <span>{{ item.calls }} 次 · {{ formatTokens(item.tokens) }} tok</span>
-            <span>单次 {{ formatAmount(item.avgCreditsPerCall) }}</span>
+            <span>单次 {{ formatAmount(item.avgCreditsPerCall) }} · 速率 {{ formatAmount(rateOf(item.credits)) }}/h</span>
           </div>
         </div>
       </div>

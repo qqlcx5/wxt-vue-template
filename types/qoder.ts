@@ -20,9 +20,10 @@ export type ChartTabKey =
   | 'today-trend'
   | 'heatmap'
   | 'insights'
+  | 'attribution'
+  | 'rate'
   | 'finops'
-  | 'roi'
-  | 'attribution';
+  | 'roi';
 
 export type DisplayCurrency = 'credits' | 'usd' | 'cny';
 
@@ -495,6 +496,8 @@ export interface QoderSettings {
   burnRateAlertMultiplier?: number;
   /** 今日可烧的计算口径 */
   safeSpendBasis?: 'workday' | 'calendar';
+  /** 倍率基线口径：任务 / 1 小时 / 1 日 */
+  rateBaselineBasis?: 'task' | 'hour' | 'day';
   /** 用户勾选要显示的面板，缺省表示全部显示 */
   visibleTabs?: ChartTabKey[];
 }

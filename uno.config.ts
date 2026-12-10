@@ -14,7 +14,9 @@ export default defineConfig({
     presetAttributify(),
     presetIcons({
       scale: 1.2,
-      warn: true,
+      // 扫描器会把属性边界的文本拼到图标名后面（如 i-lucide-eye-h-7），产生大量假警告；
+      // 真实图标都在 @iconify-json/lucide 里，这里关掉噪音。
+      warn: false,
       extraProperties: {
         'display': 'inline-block',
         'vertical-align': 'middle',
