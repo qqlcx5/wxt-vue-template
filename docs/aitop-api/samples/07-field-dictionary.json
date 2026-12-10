@@ -1,0 +1,2793 @@
+{
+  "_note": "GET /api/team/parse/api/search/fields?workspaceKey=application-148（boardKey 可选，不传结果相同）；fieldType 在这个接口里只是 Pointer，完整定义要看 04-item-detail-fields.json",
+  "count": 126,
+  "fields": [
+    {
+      "key": "Actual_completion_time",
+      "name": "实际完成时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "lWuOzSuMtK"
+    },
+    {
+      "key": "Actual_end_time",
+      "name": "实际结束时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000045"
+    },
+    {
+      "key": "Actual_start_time",
+      "name": "实际开始时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000072"
+    },
+    {
+      "key": "Affiliated_project",
+      "name": "所属项目",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "placeholder": "请选择项目"
+      },
+      "validation": {},
+      "objectId": "o000000053",
+      "data": {
+        "customData": [
+          {
+            "label": "上线验证&删除【PR-26-289】",
+            "value": "PR-26-289",
+            "deleted": true
+          },
+          {
+            "label": "上线验证&0715【PR-26-290】",
+            "value": "PR-26-290",
+            "deleted": true
+          },
+          {
+            "label": "202607291921test-qR【PR-26-296】",
+            "value": "PR-26-296",
+            "deleted": true
+          },
+          {
+            "label": "0812上线冒烟验证【PR-26-312】",
+            "value": "PR-26-312",
+            "deleted": true
+          },
+          {
+            "label": "零信任防护体系体系建设项目-网络分区分域项目【PR-26-344】",
+            "value": "PR-26-344",
+            "deleted": true
+          },
+          {
+            "label": "安踏集团德国物流仓储管理系统迭代项目【SS-26-348】",
+            "value": "SS-26-348",
+            "deleted": true
+          },
+          {
+            "label": "抖音运营数字化项目【FI-26-352】",
+            "value": "FI-26-352",
+            "deleted": true
+          },
+          {
+            "label": "lwt线上冒烟测试项目102901【PR-26-353】",
+            "value": "PR-26-353",
+            "deleted": true
+          },
+          {
+            "label": "南美IT项目集【SS-26-355】",
+            "value": "SS-26-355",
+            "deleted": true
+          },
+          {
+            "label": "安踏集团AI-DLC研发效能提效项目【PR-26-361】",
+            "value": "PR-26-361"
+          },
+          {
+            "label": "陈列标准化系统【FI-26-302】",
+            "value": "FI-26-302",
+            "deleted": true
+          },
+          {
+            "label": "集团数据库统一管理平台迭代项目【FI-26-322】",
+            "value": "FI-26-322",
+            "deleted": true
+          }
+        ],
+        "__truncated": "原 779 项，示例保留前 12 项"
+      },
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000052"
+      }
+    },
+    {
+      "key": "AiEstimatedHours",
+      "name": "AI 预估工时",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000074"
+    },
+    {
+      "key": "AiRequirementEquivalent",
+      "name": "AI 需求当量",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "vTVGdIlmDw"
+    },
+    {
+      "key": "Anquanceshi",
+      "name": "安全测试",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000075"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000076",
+      "data": {
+        "display": "",
+        "selectors": {
+          "HYnEJHIDTU": {
+            "key": "itemType",
+            "value": [
+              {
+                "label": "安全测试",
+                "value": "T5ABqcZjIF"
+              }
+            ],
+            "fieldId": "HYnEJHIDTU",
+            "component": "ItemType",
+            "fieldName": "类型",
+            "expression": "ItemType_Contain"
+          }
+        },
+        "expression": "'类型' in [\"安全测试\"]"
+      }
+    },
+    {
+      "key": "applicant",
+      "name": "申请人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "single",
+        "fieldDesc": "因单据会到BPM审批，请选择团队的内部员工作为申请人。",
+        "isInternal": true,
+        "defaultValue": [
+          {
+            "label": "当前用户(currentUser)",
+            "value": "currentUser",
+            "nickname": "示例用户3",
+            "username": "currentUser"
+          }
+        ],
+        "limitDataShow": false,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "o000000077"
+    },
+    {
+      "key": "Application_time",
+      "name": "申请时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000078"
+    },
+    {
+      "key": "approvalPersonnel",
+      "name": "测试质量保障员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "mode": "multiple",
+        "fieldDesc": "根据质效部要求，所有部署工单都需要审批。1、审核节点（固定节点）：IT项目经理。2、审查节点（系统判断是否需要）：测试质量保障员。"
+      },
+      "validation": {},
+      "objectId": "qIHHxbchtl",
+      "data": {
+        "customData": [
+          {
+            "label": "卢燕萍",
+            "value": "W90000003",
+            "style": {}
+          },
+          {
+            "label": "陈洁琼",
+            "value": "W90000004",
+            "style": {}
+          },
+          {
+            "label": "罗绮桐",
+            "value": "W90000005",
+            "style": {}
+          },
+          {
+            "label": "庄思平",
+            "value": "W90000006",
+            "style": {}
+          },
+          {
+            "label": "胡小凤",
+            "value": "W90000007",
+            "style": {}
+          },
+          {
+            "label": "凌键",
+            "value": "W90000008",
+            "style": {}
+          },
+          {
+            "label": "林银环",
+            "value": "W90000009",
+            "style": {}
+          },
+          {
+            "label": "郭俊斌",
+            "value": "W90000010",
+            "style": {}
+          },
+          {
+            "label": "汤丽蓉",
+            "value": "W90000011",
+            "style": {}
+          },
+          {
+            "label": "无需审批",
+            "value": "None",
+            "deleted": true,
+            "style": {}
+          }
+        ]
+      },
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "lwiPPDNkbR"
+      }
+    },
+    {
+      "key": "assignee",
+      "name": "负责人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000061"
+      },
+      "objectId": "o000000062"
+    },
+    {
+      "key": "Associated_system",
+      "name": "关联系统",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "mode": "multiple",
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "o000000079",
+      "data": {
+        "customData": [
+          {
+            "label": "安踏集团消费者运营平台",
+            "value": "SYSID0321"
+          },
+          {
+            "label": "安踏集团HR校招生管理系统",
+            "value": "SYSID0134"
+          },
+          {
+            "label": "安踏集团微互动系统",
+            "value": "SYSID0172"
+          },
+          {
+            "label": "安踏集团账号中心",
+            "value": "SYSID0303"
+          },
+          {
+            "label": "安踏集团健康数据平台",
+            "value": "SYSID0111",
+            "deleted": true
+          },
+          {
+            "label": "安踏集团餐厅管理系统",
+            "value": "SYSID0311"
+          },
+          {
+            "label": "安踏集团主数据集成平台",
+            "value": "SYSID0312"
+          },
+          {
+            "label": "安踏直营新零售系统",
+            "value": "SYSID0177"
+          },
+          {
+            "label": "斐乐潮流社群小程序",
+            "value": "SYSID0183"
+          },
+          {
+            "label": "安踏集团财务共享影像管理系统",
+            "value": "SYSID0201"
+          },
+          {
+            "label": "安踏集团苏州仓AGV拣选系统",
+            "value": "SYSID0353"
+          },
+          {
+            "label": "安踏促销策略配置及分发中心",
+            "value": "SYSID0360"
+          }
+        ],
+        "__truncated": "原 464 项，示例保留前 12 项"
+      },
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000039"
+      }
+    },
+    {
+      "key": "Associated_test_request",
+      "name": "关联安全提测单",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000075"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "XCOFYGPEhX",
+      "data": {
+        "display": "{name}",
+        "selectors": {
+          "HYnEJHIDTU": {
+            "key": "itemType",
+            "value": [
+              {
+                "label": "安全提测单",
+                "value": "o000000080"
+              }
+            ],
+            "fieldId": "HYnEJHIDTU",
+            "component": "ItemType",
+            "fieldName": "类型",
+            "expression": "ItemType_Contain"
+          },
+          "lA8PQbbJie": {
+            "key": "status",
+            "value": [
+              "通过"
+            ],
+            "fieldId": "o000000059",
+            "component": "Status",
+            "fieldName": "状态",
+            "expression": "Status_Contain"
+          }
+        },
+        "expression": "'类型' in [\"安全提测单\"] and '状态' in [\"通过\"]"
+      }
+    },
+    {
+      "key": "Associated_version",
+      "name": "关联版本",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000042"
+      },
+      "property": {
+        "placeholder": "请选择"
+      },
+      "validation": {},
+      "objectId": "o000000081"
+    },
+    {
+      "key": "baseLineItemVersion",
+      "name": "事项版本",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000082"
+      },
+      "property": {},
+      "objectId": "o000000083"
+    },
+    {
+      "key": "belongSystem",
+      "name": "所属系统",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "dKGUHEcjdT",
+      "data": {
+        "customData": [
+          {
+            "label": "安踏集团消费者运营平台",
+            "value": "SYSID0321"
+          },
+          {
+            "label": "安踏集团HR校招生管理系统",
+            "value": "SYSID0134"
+          },
+          {
+            "label": "安踏集团微互动系统",
+            "value": "SYSID0172"
+          },
+          {
+            "label": "安踏集团账号中心",
+            "value": "SYSID0303"
+          },
+          {
+            "label": "安踏集团健康数据平台",
+            "value": "SYSID0111",
+            "deleted": true
+          },
+          {
+            "label": "安踏集团餐厅管理系统",
+            "value": "SYSID0311"
+          },
+          {
+            "label": "安踏集团主数据集成平台",
+            "value": "SYSID0312"
+          },
+          {
+            "label": "安踏直营新零售系统",
+            "value": "SYSID0177"
+          },
+          {
+            "label": "斐乐潮流社群小程序",
+            "value": "SYSID0183"
+          },
+          {
+            "label": "安踏集团财务共享影像管理系统",
+            "value": "SYSID0201"
+          },
+          {
+            "label": "安踏集团苏州仓AGV拣选系统",
+            "value": "SYSID0353"
+          },
+          {
+            "label": "安踏促销策略配置及分发中心",
+            "value": "SYSID0360"
+          }
+        ],
+        "__truncated": "原 464 项，示例保留前 12 项"
+      },
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000039"
+      }
+    },
+    {
+      "key": "ceshifuzeren",
+      "name": "测试负责人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "ZEkCXRooXs"
+    },
+    {
+      "key": "CodeScan",
+      "name": "代码扫描结果",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {
+        "fieldDesc": "",
+        "maxLength": "",
+        "placeholder": "请粘贴代码扫描结果链接及说明",
+        "defaultValue": [
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000084"
+    },
+    {
+      "key": "Completion_time",
+      "name": "完成用时",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "MRGBVkbhsv"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000071"
+    },
+    {
+      "key": "Countersigning_officer",
+      "name": "会签人员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "o000000085"
+    },
+    {
+      "key": "createdAt",
+      "name": "创建时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000086"
+      },
+      "objectId": "o000000087"
+    },
+    {
+      "key": "createdBy",
+      "name": "创建人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000088"
+      },
+      "objectId": "o000000089"
+    },
+    {
+      "key": "CupidTestCaseIds",
+      "name": "关联测试用例",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000037"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "HZamRsMOrP"
+    },
+    {
+      "key": "CupidTestPlanIds",
+      "name": "关联测试计划",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000037"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000068"
+    },
+    {
+      "key": "CustomVersion",
+      "name": "所属版本",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000042"
+      },
+      "property": {
+        "fieldDesc": "请选择该缺陷是由哪个版本需求导致的"
+      },
+      "validation": {},
+      "objectId": "fJIPQVnBjZ"
+    },
+    {
+      "key": "Defect_description",
+      "name": "缺陷描述",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {
+        "fieldDesc": "",
+        "maxLength": "",
+        "placeholder": "请输入",
+        "defaultValue": [
+          {
+            "id": "52rrc",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【前置条件】"
+              }
+            ]
+          },
+          {
+            "id": "06fof",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【操作步骤】"
+              }
+            ]
+          },
+          {
+            "id": "35crj",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【实际结果】"
+              }
+            ]
+          },
+          {
+            "id": "ayul8",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【预期结果】"
+              }
+            ]
+          },
+          {
+            "id": "jpc62",
+            "type": "p",
+            "children": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000035"
+    },
+    {
+      "key": "defectHandlers",
+      "name": "缺陷处理人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000060"
+    },
+    {
+      "key": "Defect_source",
+      "name": "缺陷来源",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000067",
+      "data": {
+        "customData": [
+          {
+            "label": "新需求 Bug",
+            "value": "新需求 Bug"
+          },
+          {
+            "label": "新引入",
+            "value": "新引入"
+          },
+          {
+            "label": "历史遗留",
+            "value": "历史遗留"
+          },
+          {
+            "label": "线上反馈",
+            "value": "线上反馈"
+          },
+          {
+            "label": "IT运维平台推送",
+            "value": "IT运维平台推送"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Defect_type",
+      "name": "缺陷类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000069",
+      "data": {
+        "customData": [
+          {
+            "label": "功能问题",
+            "value": "功能问题"
+          },
+          {
+            "label": "性能问题",
+            "value": "性能问题"
+          },
+          {
+            "label": "安全问题",
+            "value": "安全问题"
+          },
+          {
+            "label": "数据问题",
+            "value": "数据问题"
+          },
+          {
+            "label": "部署问题",
+            "value": "部署问题"
+          },
+          {
+            "label": "需求问题",
+            "value": "需求问题"
+          },
+          {
+            "label": "UI界面问题",
+            "value": "UI界面问题"
+          },
+          {
+            "label": "兼容性问题",
+            "value": "兼容性问题"
+          },
+          {
+            "label": "易用性问题",
+            "value": "易用性问题"
+          },
+          {
+            "label": "badcase",
+            "value": "badcase",
+            "deleted": false
+          },
+          {
+            "label": "其他",
+            "value": "其他"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Demand_background",
+      "name": "需求背景",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000090"
+    },
+    {
+      "key": "Demand_content",
+      "name": "需求内容",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "NJUPJVhwma"
+    },
+    {
+      "key": "Demand_Worth",
+      "name": "需求价值",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000091"
+    },
+    {
+      "key": "deployment_env",
+      "name": "部署环境",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "生产环境"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000092",
+      "data": {
+        "customData": [
+          {
+            "label": "生产环境",
+            "value": "生产环境",
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "Deployment_transaction_type",
+      "name": "部署事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000093",
+      "data": {
+        "customData": [
+          {
+            "label": "部署",
+            "value": "部署"
+          },
+          {
+            "label": "升级",
+            "value": "升级"
+          },
+          {
+            "label": "资源",
+            "value": "资源"
+          },
+          {
+            "label": "其它",
+            "value": "其它"
+          }
+        ]
+      }
+    },
+    {
+      "key": "deploymentType",
+      "name": "部署类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "mode": "multiple",
+        "fieldDesc": "若勾选缺陷修复和紧急修复，部署内容需包含线上缺陷，系统会对此进行校验。"
+      },
+      "validation": {},
+      "objectId": "o000000094",
+      "data": {
+        "customData": [
+          {
+            "label": "常规发版",
+            "value": "01",
+            "style": {}
+          },
+          {
+            "label": "缺陷修复",
+            "value": "02",
+            "style": {}
+          },
+          {
+            "label": "紧急修复",
+            "value": "07",
+            "style": {}
+          },
+          {
+            "label": "紧急需求",
+            "value": "03",
+            "style": {}
+          },
+          {
+            "label": "配置改动",
+            "value": "04",
+            "style": {}
+          },
+          {
+            "label": "其他",
+            "value": "06",
+            "style": {}
+          }
+        ]
+      },
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000095"
+      }
+    },
+    {
+      "key": "DevDoneDate",
+      "name": "开发计划完成时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000096"
+    },
+    {
+      "key": "DevStartDate",
+      "name": "开发计划开始时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "MhjzBXLnKS"
+    },
+    {
+      "key": "Discovery_mode",
+      "name": "发现方式",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000056",
+      "data": {
+        "customData": [
+          {
+            "label": "用例发现",
+            "value": "用例发现"
+          },
+          {
+            "label": "探索式测试",
+            "value": "探索式测试"
+          },
+          {
+            "label": "自动化测试",
+            "value": "自动化测试",
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "Dropdown",
+      "name": "授权系统备案",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "否"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000097",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是",
+            "deleted": false
+          },
+          {
+            "label": "否",
+            "value": "否",
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "Dropdown_Role",
+      "name": "角色系统备案",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "否"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000098",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是",
+            "deleted": false
+          },
+          {
+            "label": "否",
+            "value": "否",
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "Editor_NewApprove",
+      "name": "新流程审核凭证",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000099"
+    },
+    {
+      "key": "Editor_Role",
+      "name": "新角色审核凭证",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000100"
+    },
+    {
+      "key": "environment",
+      "name": "环境",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000048",
+      "data": {
+        "customData": [
+          {
+            "label": "DEV",
+            "value": "DEV"
+          },
+          {
+            "label": "SIT",
+            "value": "SIT"
+          },
+          {
+            "label": "UAT",
+            "value": "UAT"
+          },
+          {
+            "label": "PRE-PROD",
+            "value": "PRE-PROD"
+          },
+          {
+            "label": "PROD",
+            "value": "PROD"
+          },
+          {
+            "label": "PERF",
+            "value": "PERF"
+          },
+          {
+            "label": "TEST",
+            "value": "TEST",
+            "deleted": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "Expected_online_date",
+      "name": "期望上线日期",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000101"
+    },
+    {
+      "key": "External_dependency_declaration",
+      "name": "外部依赖说明",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "ETgbiHfAJV"
+    },
+    {
+      "key": "guanlianticedan",
+      "name": "关联提测单",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000075"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000103",
+      "data": {
+        "display": "{name}",
+        "selectors": {
+          "BoLFaSnI89": {
+            "key": "workspace",
+            "value": [
+              {
+                "label": "当前空间(currentWorkspace)",
+                "value": "currentWorkspace()"
+              }
+            ],
+            "fieldId": "o000000030",
+            "component": "Workspace",
+            "fieldName": "所属空间",
+            "expression": "Workspace_Contain"
+          },
+          "HYnEJHIDTU": {
+            "key": "itemType",
+            "value": [
+              {
+                "label": "提测单",
+                "value": "kbWvxLGJ2R"
+              }
+            ],
+            "fieldId": "HYnEJHIDTU",
+            "component": "ItemType",
+            "fieldName": "类型",
+            "expression": "ItemType_Contain"
+          },
+          "lA8PQbbJie": {
+            "key": "status",
+            "value": [
+              "通过"
+            ],
+            "fieldId": "o000000059",
+            "component": "Status",
+            "fieldName": "状态",
+            "expression": "Status_Contain"
+          }
+        },
+        "expression": "'所属空间' in [\"currentWorkspace()\"] and '类型' in [\"提测单\"] and '状态' in [\"通过\"]"
+      }
+    },
+    {
+      "key": "HasCupidTestCase",
+      "name": "是否关联测试用例",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000050"
+      },
+      "property": {
+        "targetFieldKey": "CupidTestCaseIds"
+      },
+      "validation": {},
+      "objectId": "o000000051"
+    },
+    {
+      "key": "HasCupidTestPlan",
+      "name": "是否关联测试计划",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000050"
+      },
+      "property": {
+        "targetFieldKey": "CupidTestPlanIds"
+      },
+      "validation": {},
+      "objectId": "o000000057"
+    },
+    {
+      "key": "headOfAffairs",
+      "name": "事务负责人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "single",
+        "defaultValue": [
+          {
+            "label": "当前用户(currentUser)",
+            "value": "currentUser",
+            "nickname": "示例用户3",
+            "username": "currentUser"
+          }
+        ]
+      },
+      "validation": {},
+      "objectId": "jqmcFomXaa"
+    },
+    {
+      "key": "Head_of_development",
+      "name": "开发负责人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "defaultValue": [
+          {
+            "label": "当前用户(currentUser)",
+            "value": "currentUser",
+            "nickname": "示例用户3",
+            "username": "currentUser"
+          }
+        ],
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "o000000104"
+    },
+    {
+      "key": "introducer",
+      "name": "提出人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000105"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "ajEpInkwnh"
+    },
+    {
+      "key": "Involving_performance_testing",
+      "name": "是否性能测试",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000106",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是"
+          },
+          {
+            "label": "否",
+            "value": "否"
+          }
+        ]
+      }
+    },
+    {
+      "key": "IsInvolveServiceHall",
+      "name": "是否涉及办事大厅",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "否"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000107",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是"
+          },
+          {
+            "label": "否",
+            "value": "否"
+          }
+        ]
+      }
+    },
+    {
+      "key": "itemLevel",
+      "name": "事项层级",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000108"
+      },
+      "objectId": "o000000109"
+    },
+    {
+      "key": "itemType",
+      "name": "类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "HBZegUsQdF"
+      },
+      "objectId": "HYnEJHIDTU"
+    },
+    {
+      "key": "key",
+      "name": "key",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000110"
+      },
+      "objectId": "o000000111"
+    },
+    {
+      "key": "name",
+      "name": "标题",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000070"
+      },
+      "objectId": "yDHCHRZuwA"
+    },
+    {
+      "key": "Nature_of_demand",
+      "name": "需求性质",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "fieldDesc": "",
+        "placeholder": "内部",
+        "defaultValue": [
+          "内部"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000112",
+      "data": {
+        "customData": [
+          {
+            "label": "内部",
+            "value": "内部"
+          },
+          {
+            "label": "外部",
+            "value": "外部"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Number_of_failures",
+      "name": "验卡失败次数",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000113"
+    },
+    {
+      "key": "Online_content",
+      "name": "上线内容",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000114"
+    },
+    {
+      "key": "Orderofeverity",
+      "name": "严重程度",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "fieldDesc": "【致命】：系统崩溃、中断、死机、数据丢失、安全问题、主要功能未实现、严重错误且没有应急解决方案、系统性能严重低于最低要求。【严重】：数据错误、程序逻辑错误。【一般】：功能小错误且有应急解决方案。【轻微】：人机交互或界面优化建议、提示语等拼写小错误，不影响用户正常使用。",
+        "defaultValue": []
+      },
+      "validation": {},
+      "objectId": "o000000031",
+      "data": {
+        "customData": [
+          {
+            "label": "致命",
+            "value": "致命"
+          },
+          {
+            "label": "严重",
+            "value": "严重"
+          },
+          {
+            "label": "一般",
+            "value": "一般"
+          },
+          {
+            "label": "轻微",
+            "value": "轻微"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Performance_test_report",
+      "name": "性能测试报告",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000115"
+    },
+    {
+      "key": "Pick_up_time",
+      "name": "提测时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000116"
+    },
+    {
+      "key": "Plan_end_release_time",
+      "name": "计划结束发版时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "fieldDesc": "",
+        "pickerType": "dateTime",
+        "placeholder": "",
+        "defaultValue": null
+      },
+      "validation": {},
+      "objectId": "o000000117"
+    },
+    {
+      "key": "PlanFinishTime",
+      "name": "计划结束时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD",
+        "fieldDesc": "",
+        "pickerType": "date",
+        "placeholder": "",
+        "defaultValue": null
+      },
+      "validation": {},
+      "objectId": "o000000036"
+    },
+    {
+      "key": "Planned_completion_time",
+      "name": "计划完成时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000118"
+    },
+    {
+      "key": "PlanStartTime",
+      "name": "计划开始时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD",
+        "fieldDesc": "",
+        "pickerType": "date",
+        "placeholder": "请选择",
+        "defaultValue": null
+      },
+      "validation": {},
+      "objectId": "o000000032"
+    },
+    {
+      "key": "Plan_the_release_time",
+      "name": "计划发版开始时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "fieldDesc": "",
+        "pickerType": "dateTime",
+        "placeholder": "",
+        "defaultValue": null
+      },
+      "validation": {},
+      "objectId": "o000000119"
+    },
+    {
+      "key": "PlanTime",
+      "name": "计划用时",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {
+        "max": 24,
+        "min": 0,
+        "step": 1,
+        "type": "int",
+        "precision": 1,
+        "addonAfter": "小时",
+        "placeholder": "最长不超24小时"
+      },
+      "validation": {},
+      "objectId": "o000000028"
+    },
+    {
+      "key": "priority",
+      "name": "优先级",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000046"
+      },
+      "property": {
+        "defaultValue": "ca8c3e43-3e7b-444d-8940-d0967d944921"
+      },
+      "objectId": "FOKgTJaAEe",
+      "data": {
+        "customData": [
+          {
+            "key": "8f7912a5-9176-4a79-a269-2269ac42b5a2",
+            "name": "最高",
+            "color": "#BF2600",
+            "order": 5,
+            "描述": ""
+          },
+          {
+            "key": "af12151d-af82-407f-b0de-0b9985525cef",
+            "name": "较高",
+            "color": "#FF8B00",
+            "order": 4,
+            "描述": ""
+          },
+          {
+            "key": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "name": "普通",
+            "color": "#77A7FF",
+            "order": 3,
+            "描述": ""
+          },
+          {
+            "key": "1a3e1092-7d70-42ee-ad38-0e8d953c4c23",
+            "name": "较低",
+            "color": "#878C96",
+            "order": 2,
+            "描述": ""
+          },
+          {
+            "key": "fef17446-412d-43c9-8cd6-b73deb999010",
+            "name": "最低",
+            "color": "#D4D6D9",
+            "order": 1,
+            "描述": ""
+          }
+        ]
+      }
+    },
+    {
+      "key": "Probability_of_occurrence",
+      "name": "发生概率",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000055",
+      "data": {
+        "customData": [
+          {
+            "label": "必现",
+            "value": "必现"
+          },
+          {
+            "label": "经常",
+            "value": "经常"
+          },
+          {
+            "label": "偶尔",
+            "value": "偶尔"
+          },
+          {
+            "label": "只出现一次",
+            "value": "只出现一次"
+          }
+        ]
+      }
+    },
+    {
+      "key": "productManagers",
+      "name": "产品经理",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "defaultValue": [
+          {
+            "label": "当前用户(currentUser)",
+            "value": "currentUser",
+            "nickname": "示例用户3",
+            "username": "currentUser"
+          }
+        ]
+      },
+      "validation": {},
+      "objectId": "yPaOJdgwtL",
+      "data": {
+        "userGroups": [],
+        "enableOnlyWorkspace": true
+      }
+    },
+    {
+      "key": "questioner",
+      "name": "测试人员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "validation": {},
+      "objectId": "o000000120"
+    },
+    {
+      "key": "Relations",
+      "name": "事项关联",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pmtLzwTuwd"
+      },
+      "objectId": "o000000049"
+    },
+    {
+      "key": "ReopenNumber",
+      "name": "重开次数",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000065"
+    },
+    {
+      "key": "Repair_suggestion",
+      "name": "修复建议",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000121"
+    },
+    {
+      "key": "repairUser",
+      "name": "修复人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000073"
+    },
+    {
+      "key": "Requirement_type",
+      "name": "需求类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "常规开发"
+        ],
+        "limitDataShow": false,
+        "limitDataShowCount": 2
+      },
+      "validation": {},
+      "objectId": "JFqlKcnAaq",
+      "data": {
+        "customData": [
+          {
+            "label": "常规开发",
+            "value": "常规开发"
+          },
+          {
+            "label": "数据类",
+            "value": "数据类"
+          },
+          {
+            "label": "低代码",
+            "value": "低代码"
+          },
+          {
+            "label": "SAP",
+            "value": "SAP"
+          },
+          {
+            "label": "流程类",
+            "value": "流程类"
+          },
+          {
+            "label": "配置类",
+            "value": "配置类"
+          },
+          {
+            "label": "非功能需求",
+            "value": "非功能需求"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Review_transaction_type",
+      "name": "评审事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "placeholder": "请选择"
+      },
+      "validation": {},
+      "objectId": "o000000122",
+      "data": {
+        "customData": [
+          {
+            "label": "项目评审",
+            "value": "项目评审"
+          },
+          {
+            "label": "研发运作评审",
+            "value": "研发运作评审"
+          },
+          {
+            "label": "产品需求评审",
+            "value": "产品需求评审"
+          },
+          {
+            "label": "澄清会评审",
+            "value": "澄清会评审"
+          },
+          {
+            "label": "测试类评审",
+            "value": "测试类评审"
+          },
+          {
+            "label": "其他评审",
+            "value": "其他评审"
+          }
+        ]
+      }
+    },
+    {
+      "key": "risk_issue_description",
+      "name": "风险问题描述",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000123"
+    },
+    {
+      "key": "Risk_level",
+      "name": "风险等级",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000124",
+      "data": {
+        "customData": [
+          {
+            "label": "严重",
+            "value": "严重"
+          },
+          {
+            "label": "高危",
+            "value": "高危"
+          },
+          {
+            "label": "中危",
+            "value": "中危"
+          },
+          {
+            "label": "低危",
+            "value": "低危"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Safety_test_report",
+      "name": "安全测试报告",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000125"
+    },
+    {
+      "key": "scanVersion",
+      "name": "代码扫描报告",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000126"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000127"
+    },
+    {
+      "key": "SecurityLevel",
+      "name": "安全级别",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000020"
+      },
+      "objectId": "o000000021"
+    },
+    {
+      "key": "securityPersonnels",
+      "name": "安全人员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000128",
+      "data": {
+        "userGroups": [],
+        "enableOnlyWorkspace": true
+      }
+    },
+    {
+      "key": "Security_requirement_description",
+      "name": "安全需求描述",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000129"
+    },
+    {
+      "key": "Security_risk",
+      "name": "安全风险",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000130"
+    },
+    {
+      "key": "solution",
+      "name": "解决方案",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000054",
+      "data": {
+        "customData": [
+          {
+            "label": "已解决",
+            "value": "已解决"
+          },
+          {
+            "label": "重复缺陷",
+            "value": "重复缺陷"
+          },
+          {
+            "label": "设计如此",
+            "value": "设计如此"
+          },
+          {
+            "label": "无法复现",
+            "value": "无法复现"
+          },
+          {
+            "label": "外部原因",
+            "value": "外部原因"
+          },
+          {
+            "label": "不予解决",
+            "value": "不予解决"
+          },
+          {
+            "label": "延期处理",
+            "value": "延期处理"
+          },
+          {
+            "label": "转需求",
+            "value": "转需求"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Sphere_of_influence",
+      "name": "影响范围",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000131"
+    },
+    {
+      "key": "sprint",
+      "name": "迭代",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "loAEHLyaLF"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000066"
+    },
+    {
+      "key": "status",
+      "name": "状态",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000058"
+      },
+      "objectId": "o000000059"
+    },
+    {
+      "key": "statusType",
+      "name": "状态类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000132"
+      },
+      "objectId": "o000000133"
+    },
+    {
+      "key": "Tag",
+      "name": "标签",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000037"
+      },
+      "property": {
+        "isCustomized": true
+      },
+      "validation": {},
+      "objectId": "DIWTnhwqun",
+      "data": {
+        "customData": [
+          {
+            "value": "公共",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "大",
+            "workspaceKey": "AITOP001"
+          },
+          {
+            "value": "南美",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "非架构问题",
+            "workspaceKey": "FI-26-265"
+          },
+          {
+            "value": "架构问题",
+            "workspaceKey": "FI-26-265"
+          },
+          {
+            "value": "环境",
+            "workspaceKey": "application-637"
+          },
+          {
+            "value": "东南亚9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "欧洲9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "欧洲",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "考勤",
+            "workspaceKey": "_team"
+          },
+          {
+            "value": "门户自助",
+            "workspaceKey": "_team"
+          }
+        ],
+        "__truncated": "原 238 项，示例保留前 12 项"
+      }
+    },
+    {
+      "key": "Target_user",
+      "name": "目标用户",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000134"
+    },
+    {
+      "key": "Task_description",
+      "name": "任务描述",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000135"
+    },
+    {
+      "key": "Task_type",
+      "name": "任务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "开发任务"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000136",
+      "data": {
+        "customData": [
+          {
+            "label": "开发任务",
+            "value": "开发任务"
+          },
+          {
+            "label": "测试任务",
+            "value": "测试任务",
+            "deleted": false
+          },
+          {
+            "label": "其他类任务",
+            "value": "其他类任务",
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "team",
+      "name": "团队",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000137"
+      },
+      "objectId": "o000000138"
+    },
+    {
+      "key": "Technical_transaction_type",
+      "name": "技术事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000139",
+      "data": {
+        "customData": [
+          {
+            "label": "技术预研",
+            "value": "技术预研"
+          },
+          {
+            "label": "架构设计",
+            "value": "架构设计"
+          },
+          {
+            "label": "概要设计",
+            "value": "概要设计"
+          },
+          {
+            "label": "详细设计",
+            "value": "详细设计"
+          },
+          {
+            "label": "技术债",
+            "value": "技术债"
+          },
+          {
+            "label": "其它",
+            "value": "其它"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Test_content",
+      "name": "提测内容",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000140"
+    },
+    {
+      "key": "TestDoneDate",
+      "name": "测试计划完成时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000141"
+    },
+    {
+      "key": "Test_environment_description",
+      "name": "测试环境说明",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000142"
+    },
+    {
+      "key": "Test_phase",
+      "name": "测试阶段",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000025",
+      "data": {
+        "customData": [
+          {
+            "label": "开发自测",
+            "value": "开发自测"
+          },
+          {
+            "label": "冒烟测试",
+            "value": "冒烟测试"
+          },
+          {
+            "label": "系统测试",
+            "value": "系统测试"
+          },
+          {
+            "label": "回归测试",
+            "value": "回归测试"
+          },
+          {
+            "label": "UAT 测试",
+            "value": "UAT 测试"
+          },
+          {
+            "label": "线上验证",
+            "value": "线上验证"
+          }
+        ]
+      }
+    },
+    {
+      "key": "TestStartDate",
+      "name": "测试计划开始时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "cFdABEFcts"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000143"
+    },
+    {
+      "key": "Test_transaction_type",
+      "name": "测试事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000144",
+      "data": {
+        "customData": [
+          {
+            "label": "测试策略",
+            "value": "测试策略"
+          },
+          {
+            "label": "测试计划",
+            "value": "测试计划"
+          },
+          {
+            "label": "测试用例",
+            "value": "测试用例"
+          },
+          {
+            "label": "测试执行",
+            "value": "测试执行"
+          },
+          {
+            "label": "UAT验收",
+            "value": "UAT验收"
+          },
+          {
+            "label": "其它",
+            "value": "其它"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Transaction_description",
+      "name": "事务描述",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000145"
+    },
+    {
+      "key": "Transaction_type",
+      "name": "需求事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000146",
+      "data": {
+        "customData": [
+          {
+            "label": "产品需求分析",
+            "value": "产品需求分析"
+          },
+          {
+            "label": "功能需求分析",
+            "value": "功能需求分析"
+          },
+          {
+            "label": "产品需求设计",
+            "value": "产品需求设计"
+          },
+          {
+            "label": "功能需求设计",
+            "value": "功能需求设计"
+          },
+          {
+            "label": "产品验收",
+            "value": "产品验收"
+          },
+          {
+            "label": "UI走查",
+            "value": "UI走查"
+          },
+          {
+            "label": "其它",
+            "value": "其它"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Type_of_routine",
+      "name": "日常事务类型",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000147",
+      "data": {
+        "customData": [
+          {
+            "label": "需求类事务",
+            "value": "需求类事务"
+          },
+          {
+            "label": "技术类事务",
+            "value": "技术类事务"
+          },
+          {
+            "label": "测试类事务",
+            "value": "测试类事务"
+          },
+          {
+            "label": "部署类事务",
+            "value": "部署类事务"
+          },
+          {
+            "label": "运维类事务",
+            "value": "运维类事务"
+          },
+          {
+            "label": "其他类事务",
+            "value": "其他类事务"
+          }
+        ]
+      }
+    },
+    {
+      "key": "untested",
+      "name": "未提测内容",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "METcBWmMyP"
+    },
+    {
+      "key": "updatedAt",
+      "name": "修改时间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000148"
+      },
+      "objectId": "o000000149"
+    },
+    {
+      "key": "updatedBy",
+      "name": "修改人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000150"
+      },
+      "objectId": "o000000151"
+    },
+    {
+      "key": "Upload_attachment",
+      "name": "上传附件",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000063"
+      },
+      "property": {
+        "limitSize": 10,
+        "addonAfter": "",
+        "userAddonAfter": ""
+      },
+      "validation": {},
+      "objectId": "o000000064"
+    },
+    {
+      "key": "verificationPersonnels",
+      "name": "验证人员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000152"
+    },
+    {
+      "key": "verifierUser",
+      "name": "验收人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000024"
+    },
+    {
+      "key": "version",
+      "name": "版本",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000153"
+      },
+      "objectId": "o000000154"
+    },
+    {
+      "key": "Vulnerability_details",
+      "name": "漏洞详情",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000155"
+    },
+    {
+      "key": "Vulnerability_level",
+      "name": "漏洞等级",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000156",
+      "data": {
+        "customData": [
+          {
+            "label": "严重",
+            "value": "严重"
+          },
+          {
+            "label": "高危",
+            "value": "高危"
+          },
+          {
+            "label": "中危",
+            "value": "中危"
+          },
+          {
+            "label": "低危",
+            "value": "低危"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Vulnerability_location",
+      "name": "漏洞位置",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {
+        "placeholder": "请输入"
+      },
+      "validation": {},
+      "objectId": "o000000157"
+    },
+    {
+      "key": "Vulnerability_specification",
+      "name": "漏洞说明",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000033"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000158"
+    },
+    {
+      "key": "watchers",
+      "name": "关注人",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple",
+        "placeholder": "",
+        "defaultValue": []
+      },
+      "validation": {},
+      "objectId": "o000000159"
+    },
+    {
+      "key": "wenjianlianjie",
+      "name": "智行安踏链接",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000102"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000160"
+    },
+    {
+      "key": "Whether_approval_is_required",
+      "name": "是否BPM审批",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {
+        "defaultValue": [
+          "是"
+        ]
+      },
+      "validation": {},
+      "objectId": "o000000161",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是"
+          },
+          {
+            "label": "否",
+            "value": "否"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Whether_safe_test",
+      "name": "是否安全测试",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "pgCBxAIJjG"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "XjzvoNYfht",
+      "data": {
+        "customData": [
+          {
+            "label": "是",
+            "value": "是"
+          },
+          {
+            "label": "否",
+            "value": "否"
+          }
+        ]
+      }
+    },
+    {
+      "key": "Workload_estimation",
+      "name": "开发工作量",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000026"
+      },
+      "property": {
+        "min": 0,
+        "step": 1,
+        "type": "float",
+        "precision": 1,
+        "addonAfter": "天"
+      },
+      "validation": {},
+      "objectId": "uyzqKCCAnn"
+    },
+    {
+      "key": "workspace",
+      "name": "所属空间",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000029"
+      },
+      "objectId": "o000000030"
+    },
+    {
+      "key": "xiufubanben",
+      "name": "修复版本",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000042"
+      },
+      "property": {},
+      "validation": {},
+      "objectId": "o000000044"
+    },
+    {
+      "key": "xiufurenyuan",
+      "name": "修复人员",
+      "fieldType": {
+        "__type": "Pointer",
+        "className": "FieldType",
+        "objectId": "o000000022"
+      },
+      "property": {
+        "mode": "multiple"
+      },
+      "validation": {},
+      "objectId": "o000000162"
+    }
+  ]
+}

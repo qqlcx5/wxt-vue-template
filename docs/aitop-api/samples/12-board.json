@@ -1,0 +1,562 @@
+{
+  "_note": "GET /api/team/parse/api/workspaces/{workspaceKey}/boards/{boardKey}；data 是视图数组，viewConfiguration.config.columns 是列配置",
+  "response": {
+    "id": "o000000180",
+    "board": {
+      "iql": "'类型' in [\"缺陷\"]",
+      "key": "9dc3a2c1-3f0a-4d92-be2d-482e07441a76",
+      "name": "缺陷管理",
+      "sort": 6,
+      "workspace": {
+        "createdAt": "2025-04-20T03:00:06.833Z",
+        "updatedAt": "2026-11-30T09:48:41.056Z",
+        "key": "application-148",
+        "lead": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000012"
+        },
+        "name": "质量管理系统迭代项目",
+        "icon": "/project/icons/ProductIcon.svg",
+        "itemTypeScheme": {
+          "createdAt": "2025-01-06T08:01:30.678Z",
+          "updatedAt": "2026-03-10T10:09:15.295Z",
+          "name": "产品空间类型层级方案",
+          "hierarchy": "[{\"key\":\"Business_requirement\",\"children\":[],\"expanded\":true,\"objectId\":\"6aGPZG22SE\"},{\"key\":\"Product_demand\",\"children\":[{\"key\":\"Feature\",\"children\":[{\"key\":\"rewu\",\"objectId\":\"GLJUMrW7OW\"}],\"expanded\":true,\"objectId\":\"3jrlAALbsq\"},{\"key\":\"…（示例已截断）",
+          "createdBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "o000000011"
+          },
+          "updatedBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "o000000018"
+          },
+          "itemTypes": {
+            "__type": "Relation",
+            "className": "ItemType"
+          },
+          "objectId": "o000000013"
+        },
+        "itemTypeScreenScheme": {
+          "__type": "Pointer",
+          "className": "ItemTypeScreenScheme",
+          "objectId": "o000000014"
+        },
+        "workflowScheme": {
+          "__type": "Pointer",
+          "className": "WorkflowScheme",
+          "objectId": "ReytQeVebS"
+        },
+        "workspaceTemplate": {
+          "__type": "Pointer",
+          "className": "WorkspaceTemplate",
+          "objectId": "bACazfJypG"
+        },
+        "permissionScheme": {
+          "__type": "Pointer",
+          "className": "PermissionScheme",
+          "objectId": "o000000015"
+        },
+        "notificationScheme": {
+          "__type": "Pointer",
+          "className": "NotificationScheme",
+          "objectId": "o000000016"
+        },
+        "tags": [],
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000012"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "ACL": {
+          "d8f918a4aa": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:gCYxlmxyka": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:OMJF4rdAZu": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:10e0db5e4b": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:e8976aab52": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:aa6e02c990": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:b2374f342b": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:ef4c628eba": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3295c76acb": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:4997cdb469": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:fe57c2e008": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:a96d3c8bd1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:795c442636": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:8f00665ce8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3015b3edc9": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:0d928d4bf8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:35b90b4568": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3223efbc24": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:8597834fa8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:4a3365a46c": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:e2d7fbdea1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:c859d284dc": {
+            "read": true
+          },
+          "group:6ffaa6bb0b": {
+            "read": true
+          },
+          "2035300f18": {
+            "read": true
+          },
+          "a01de013b9": {
+            "read": true
+          },
+          "f0561080d1": {
+            "read": true
+          },
+          "d301b44265": {
+            "read": true
+          },
+          "d806d7ffda": {
+            "read": true
+          },
+          "fb60d411a5": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:fe25b4b871": {
+            "read": true
+          },
+          "a7a98f75b9": {
+            "read": true
+          },
+          "a9e41bfec0": {
+            "read": true
+          },
+          "2317b5f925": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:c409ec990f": {
+            "read": true
+          },
+          "group:5f93f98352": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:f0561080d1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:600c3540f6": {
+            "read": true
+          },
+          "8dc8b4be86": {
+            "read": true
+          },
+          "e9ba40e2c5": {
+            "read": true
+          },
+          "9e5f8b3e97": {
+            "read": true
+          },
+          "89242e60eb": {
+            "read": true
+          },
+          "7bd197eacd": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:1f0806eae3": {
+            "read": true
+          },
+          "group:6fb5b46480": {
+            "read": true
+          },
+          "4d9ee44e45": {
+            "read": true
+          },
+          "9d56260243": {
+            "read": true
+          },
+          "f3af73ae04": {
+            "read": true
+          },
+          "group:c0879c71b5": {
+            "read": true
+          },
+          "f24d240521": {
+            "read": true
+          },
+          "8053ae6dc5": {
+            "read": true
+          },
+          "7e9ba5f5bb": {
+            "read": true
+          },
+          "86f79f5995": {
+            "read": true
+          },
+          "4374c8919d": {
+            "read": true
+          },
+          "2e47d2c26c": {
+            "read": true
+          },
+          "d813fd1843": {
+            "read": true
+          },
+          "group:dee729311e": {
+            "read": true
+          },
+          "1e5352d03c": {
+            "read": true
+          },
+          "f3d5d92f4f": {
+            "read": true
+          },
+          "72ff3444c7": {
+            "read": true
+          },
+          "28f1972187": {
+            "read": true
+          },
+          "2b9b49b288": {
+            "read": true
+          },
+          "fe750a47e7": {
+            "read": true
+          },
+          "1c670ae7c3": {
+            "read": true
+          },
+          "1336092c05": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:6cd0923353": {
+            "read": true
+          },
+          "*": {
+            "write": true
+          }
+        },
+        "objectId": "o000000001",
+        "hasTeam": false
+      },
+      "filterSource": "inWorkspace",
+      "icon": "Panel1",
+      "itemTypes": [
+        {
+          "createdAt": "2021-11-16T01:27:24.501Z",
+          "updatedAt": "2021-11-16T01:27:24.501Z",
+          "key": "quexian",
+          "icon": "/icons/Issue_Bug.svg",
+          "name": "缺陷",
+          "createdBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "jasPZZVVEQ"
+          },
+          "objectId": "Sfuhy6Y4lT"
+        }
+      ],
+      "itemTypeLimit": false,
+      "objectId": "cCYfvPIZWi"
+    },
+    "data": [
+      {
+        "name": "默认视图",
+        "key": "default",
+        "component": "Default",
+        "isDefault": true,
+        "isShow": true,
+        "allowCrossover": false,
+        "objectId": "o000000181",
+        "permission": {
+          "category": "share",
+          "shareList": [
+            {
+              "name": "空间成员",
+              "roleId": "o000000182",
+              "roleType": "workspace"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "key": "name",
+            "name": "标题",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:53:42.733Z",
+              "updatedAt": "2021-08-23T00:53:42.733Z",
+              "key": "Name",
+              "name": "事项标题",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "Name",
+              "defaultKey": "Name",
+              "description": "用于输入事项标题的单行文本框",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000070",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "key",
+            "name": "key",
+            "fieldType": {
+              "createdAt": "2021-09-13T22:49:59.527Z",
+              "updatedAt": "2021-09-14T01:39:45.565Z",
+              "key": "Key",
+              "name": "key",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "Key",
+              "defaultKey": "Key",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "jasPZZVVEQ"
+              },
+              "updatedBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "jasPZZVVEQ"
+              },
+              "objectId": "o000000110",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "workspace",
+            "name": "所属空间",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:50:49.588Z",
+              "updatedAt": "2021-08-23T00:50:49.588Z",
+              "key": "Workspace",
+              "name": "空间",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "Workspace",
+              "defaultKey": "Workspace",
+              "description": "用于选择空间的下拉列表",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000029",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "status",
+            "name": "状态",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:58:57.567Z",
+              "updatedAt": "2021-08-23T00:58:57.567Z",
+              "key": "Status",
+              "name": "状态",
+              "type": "System",
+              "dataType": "object",
+              "disabled": false,
+              "component": "Status",
+              "defaultKey": "Status",
+              "description": "用于流程状态显示",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000058",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "assignee",
+            "name": "负责人",
+            "fieldType": {
+              "createdAt": "2021-11-25T23:09:53.615Z",
+              "updatedAt": "2021-12-20T23:04:57.270Z",
+              "key": "Assignee",
+              "name": "负责人",
+              "type": "System",
+              "dataType": "array",
+              "disabled": false,
+              "component": "Assignee",
+              "defaultKey": "Assignee",
+              "description": "负责人",
+              "objectId": "o000000061",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "priority",
+            "name": "优先级",
+            "fieldType": {
+              "createdAt": "2021-11-25T23:12:58.859Z",
+              "updatedAt": "2021-12-09T04:24:00.208Z",
+              "key": "Priority",
+              "name": "优先级",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "Priority",
+              "defaultKey": "Priority",
+              "description": "优先级",
+              "objectId": "o000000046",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "createdBy",
+            "name": "创建人",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:56:35.076Z",
+              "updatedAt": "2021-08-23T00:56:35.076Z",
+              "key": "createdBy",
+              "name": "创建人",
+              "type": "System",
+              "dataType": "object",
+              "disabled": false,
+              "component": "CreatedBy",
+              "defaultKey": "createdBy",
+              "description": "创建人",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000088",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "createdAt",
+            "name": "创建时间",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:59:31.289Z",
+              "updatedAt": "2021-08-23T00:59:31.289Z",
+              "key": "createdAt",
+              "name": "创建时间",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "CreatedAt",
+              "defaultKey": "createdAt",
+              "description": "创建时间",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000086",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "updatedAt",
+            "name": "修改时间",
+            "fieldType": {
+              "createdAt": "2021-08-23T00:57:24.927Z",
+              "updatedAt": "2021-08-23T00:57:24.927Z",
+              "key": "updatedAt",
+              "name": "修改时间",
+              "type": "System",
+              "dataType": "string",
+              "disabled": false,
+              "component": "UpdatedAt",
+              "defaultKey": "updatedAt",
+              "description": "修改时间",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000148",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          },
+          {
+            "key": "CupidTestCaseIds",
+            "name": "关联测试用例",
+            "fieldType": {
+              "createdAt": "2021-08-22T16:40:42.474Z",
+              "updatedAt": "2021-08-22T16:42:25.295Z",
+              "key": "Tag",
+              "name": "标签",
+              "type": "Custom",
+              "dataType": "array",
+              "disabled": false,
+              "component": "Tag",
+              "defaultKey": "Tag",
+              "description": "支持添加、多选",
+              "createdBy": {
+                "__type": "Pointer",
+                "className": "_User",
+                "objectId": "o000000019"
+              },
+              "objectId": "o000000037",
+              "__type": "Object",
+              "className": "FieldType"
+            }
+          }
+        ]
+      },
+      {
+        "__truncated": "原 data 共 6 个视图，示例保留第 1 个"
+      }
+    ]
+  }
+}

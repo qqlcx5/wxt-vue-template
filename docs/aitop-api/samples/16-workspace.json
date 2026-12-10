@@ -1,0 +1,82 @@
+{
+  "_note": "GET /api/team/parse/api/workspaces/{workspaceKey}；itemTypeScheme.hierarchy 是 JSON 字符串，描述类型层级",
+  "response": {
+    "workspace": {
+      "key": "application-148",
+      "name": "质量管理系统迭代项目",
+      "icon": "/project/icons/ProductIcon.svg",
+      "lead": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000012"
+      },
+      "itemTypeScheme": {
+        "name": "产品空间类型层级方案",
+        "hierarchy": [
+          {
+            "key": "Business_requirement",
+            "children": [],
+            "expanded": true,
+            "objectId": "6aGPZG22SE",
+            "name": "业务需求",
+            "icon": "/icons/Issue_Demand.svg"
+          },
+          {
+            "key": "Product_demand",
+            "children": [
+              {
+                "key": "Feature",
+                "children": [
+                  {
+                    "key": "rewu",
+                    "objectId": "GLJUMrW7OW"
+                  }
+                ],
+                "expanded": true,
+                "objectId": "3jrlAALbsq"
+              },
+              {
+                "key": "rewu",
+                "objectId": "GLJUMrW7OW"
+              }
+            ],
+            "expanded": true,
+            "objectId": "sIbiAYFbBk",
+            "name": "产品需求",
+            "icon": "/icons/Issue_Story.svg"
+          },
+          {
+            "key": "Review_type_transaction",
+            "expanded": true,
+            "objectId": "Gr5ipt7jQB",
+            "name": "评审类事务",
+            "icon": "/icons/Issue_Product.svg"
+          },
+          {
+            "key": "Daily_affairs",
+            "expanded": true,
+            "objectId": "32tPb9lpFL",
+            "name": "日常事务",
+            "icon": "/icons/Issue_Product.svg"
+          },
+          {
+            "key": "quexian",
+            "objectId": "Sfuhy6Y4lT",
+            "name": "缺陷",
+            "icon": "/icons/Issue_Bug.svg"
+          },
+          {
+            "key": "Survey_request",
+            "objectId": "kbWvxLGJ2R",
+            "name": "提测单",
+            "icon": "/icons/Issue_Task.svg"
+          },
+          {
+            "__truncated": "原数组 13 项，示例保留前 6 项"
+          }
+        ]
+      }
+    },
+    "__truncated": "原响应还有 8 个字段未收录"
+  }
+}

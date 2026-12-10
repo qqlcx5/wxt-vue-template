@@ -1,0 +1,325 @@
+{
+  "_note": "不传 fields 时返回全部字段：行上多出 createdBy/updatedBy/ancestors/parentId，values 里多出 *-SortedUserField、comments、earlyWarning、root 等内部字段",
+  "request": {
+    "method": "POST",
+    "url": "https://aitop.anta.com/api/team/parse/api/search",
+    "body": {
+      "iql": "('修复人' in [\"<工号>\"]) and (所属空间 = '质量管理系统迭代项目')",
+      "size": 1,
+      "from": 0,
+      "extend": {},
+      "refererInfo": {
+        "workspaceKey": "application-148"
+      }
+    }
+  },
+  "response": {
+    "code": 0,
+    "payload": {
+      "count": 299,
+      "items": [
+        {
+          "dataQuotes": {},
+          "id": "o000000002",
+          "key": "application-148-9001",
+          "name": "【示例】事项标题 application-148-9001",
+          "itemType": {
+            "objectId": "Sfuhy6Y4lT",
+            "key": "quexian",
+            "name": "缺陷",
+            "icon": "/icons/Issue_Bug.svg"
+          },
+          "workspace": {
+            "objectId": "o000000001",
+            "key": "application-148",
+            "name": "质量管理系统迭代项目",
+            "isArchived": false
+          },
+          "createdBy": {
+            "objectId": "o000000005",
+            "value": "o000000005",
+            "username": "W90000001",
+            "nickname": "示例用户1",
+            "enabled": true,
+            "deleted": false,
+            "label": "示例用户1(W90000001)",
+            "values": {
+              "__anonymized": "用户 HR 扩展字段已脱敏"
+            }
+          },
+          "createdAt": "2026-12-09T10:47:31.083Z",
+          "updatedBy": {
+            "objectId": "o000000006",
+            "value": "o000000006",
+            "username": "W90000002",
+            "nickname": "示例用户2",
+            "enabled": true,
+            "deleted": false,
+            "label": "示例用户2(W90000002)",
+            "values": {
+              "__anonymized": "用户 HR 扩展字段已脱敏"
+            }
+          },
+          "updatedAt": "2026-12-10T09:56:54.607Z",
+          "status": {
+            "objectId": "o000000003",
+            "name": "已处理",
+            "type": "InProgress"
+          },
+          "ancestors": [],
+          "parentId": null,
+          "objectId": "o000000002",
+          "values": {
+            "primaryPartOfKey": "application-148",
+            "secondaryPartOfKey": "1819",
+            "sequence": "1819",
+            "root_leaf_field": {
+              "name": "root"
+            },
+            "root": null,
+            "PlanTime": 1,
+            "assignee": [
+              {
+                "objectId": "o000000005",
+                "value": "o000000005",
+                "username": "W90000001",
+                "nickname": "示例用户1",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户1(W90000001)"
+              }
+            ],
+            "assignee-SortedUserField": [
+              "示例用户1"
+            ],
+            "priority": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "solution": [
+              "已解决"
+            ],
+            "Test_phase": [
+              "回归测试"
+            ],
+            "repairUser": [
+              {
+                "objectId": "o000000006",
+                "value": "o000000006",
+                "username": "W90000002",
+                "nickname": "示例用户2",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户2(W90000002)",
+                "values": {
+                  "__anonymized": "用户 HR 扩展字段已脱敏"
+                }
+              }
+            ],
+            "repairUser-SortedUserField": [
+              "示例用户2"
+            ],
+            "Defect_type": [
+              "数据问题"
+            ],
+            "environment": [
+              "SIT"
+            ],
+            "belongSystem": [
+              "SYSID0233"
+            ],
+            "inProgressAt": 1796896607112,
+            "r_scrum_rank": "0|hzzzzy:zzzzxx1d",
+            "verifierUser": [
+              {
+                "objectId": "o000000006",
+                "value": "o000000006",
+                "username": "W90000002",
+                "nickname": "示例用户2",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户2(W90000002)",
+                "values": {
+                  "__anonymized": "用户 HR 扩展字段已脱敏"
+                }
+              }
+            ],
+            "verifierUser-SortedUserField": [
+              "示例用户2"
+            ],
+            "CustomVersion": [
+              {
+                "objectId": "o000000004",
+                "name": "DQCM-1.0.2",
+                "archived": false,
+                "workspace": "o000000001"
+              }
+            ],
+            "Defect_source": [
+              "新需求 Bug"
+            ],
+            "PlanStartTime": 1796745600000,
+            "Discovery_mode": [
+              "用例发现"
+            ],
+            "Orderofeverity": [
+              "一般"
+            ],
+            "PlanFinishTime": 1796832000000,
+            "Actual_end_time": 1796832000000,
+            "Completion_time": 1,
+            "Actual_start_time": 1796832000000,
+            "Upload_attachment": [
+              {
+                "uid": "d93aa355-00d6-460f-a3f6-96a78e85276d",
+                "url": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+                "href": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+                "name": "配置表第2页-170845残留行.png",
+                "status": "done",
+                "linkProps": {
+                  "download": "配置表第2页-170845残留行.png"
+                }
+              }
+            ],
+            "Affiliated_project": [
+              "application-148"
+            ],
+            "Defect_description": [
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "【前置条件】"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "1、SIT 环境，市场质量管理 → 斐乐货号匹配供应商过滤配置表。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "2、管理员账号登录。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "【操作步骤】"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "1、打开斐乐货号匹配供应商过滤配置表页面，等待列表加载。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "2、逐页浏览列表，核对供应商编码与预置配置。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "3、观察第 2 页列表行。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "【实际结果】"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "1、列表第 2 页出现供应商编码 170845 的行（供应商全称：供应商-吴），创建人为「管理员」而非预置的 admin，创建时间 2026-12-02。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "2、该编码不在预置配置数据范围内，页面与后台数据均可见，疑似历史操作残留的脏数据。"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "【预期结果】"
+                  }
+                ]
+              },
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "列表只展示有效的配置数据，不应出现预置数据之外的残留行；历史脏数据应被清理或隔离。"
+                  }
+                ]
+              }
+            ],
+            "Probability_of_occurrence": [
+              "必现"
+            ],
+            "comments": "",
+            "earlyWarning": {},
+            "ItemHandler": {
+              "users": [
+                {
+                  "objectId": "o000000006",
+                  "value": "o000000006",
+                  "username": "W90000002",
+                  "nickname": "示例用户2",
+                  "enabled": true,
+                  "deleted": false,
+                  "label": "示例用户2(W90000002)",
+                  "values": {
+                    "__anonymized": "用户 HR 扩展字段已脱敏"
+                  }
+                },
+                {
+                  "objectId": "o000000009",
+                  "value": "o000000009",
+                  "username": "automation",
+                  "deleted": false,
+                  "label": "undefined(automation)"
+                },
+                {
+                  "objectId": "o000000010",
+                  "value": "o000000010",
+                  "username": "webtrigger",
+                  "deleted": false,
+                  "label": "undefined(webtrigger)"
+                }
+              ],
+              "groups": [],
+              "workspaceRoles": []
+            }
+          },
+          "rowId": "o000000002"
+        }
+      ]
+    }
+  }
+}

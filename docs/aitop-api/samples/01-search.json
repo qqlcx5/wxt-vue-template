@@ -1,0 +1,208 @@
+{
+  "_note": "POST /api/team/parse/api/search —— 指定 fields 的返回；count 为总数，items 为当前页，nextSearchAfter 用于 searchAfter 翻页",
+  "request": {
+    "method": "POST",
+    "url": "https://aitop.anta.com/api/team/parse/api/search",
+    "body": {
+      "iql": "('修复人' in [\"<工号>\"]) and (所属空间 = '质量管理系统迭代项目')",
+      "size": 3,
+      "from": 0,
+      "extend": {},
+      "fields": [
+        "id",
+        "key",
+        "name",
+        "itemType",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "assignee",
+        "priority",
+        "workspace",
+        "PlanTime",
+        "Completion_time",
+        "AiEstimatedHours",
+        "Workload_estimation",
+        "PlanStartTime",
+        "PlanFinishTime",
+        "Planned_completion_time",
+        "Actual_start_time",
+        "Actual_end_time",
+        "Orderofeverity",
+        "Defect_type",
+        "CustomVersion",
+        "repairUser",
+        "Head_of_development",
+        "headOfAffairs",
+        "Countersigning_officer",
+        "productManagers"
+      ],
+      "refererInfo": {
+        "workspaceKey": "application-148"
+      }
+    }
+  },
+  "response": {
+    "code": 0,
+    "payload": {
+      "count": 299,
+      "items": [
+        {
+          "dataQuotes": {},
+          "workspace": {
+            "objectId": "o000000001",
+            "key": "application-148",
+            "name": "质量管理系统迭代项目",
+            "isArchived": false
+          },
+          "itemType": {
+            "objectId": "Sfuhy6Y4lT",
+            "key": "quexian",
+            "name": "缺陷",
+            "icon": "/icons/Issue_Bug.svg"
+          },
+          "createdAt": "2026-12-09T10:47:31.083Z",
+          "id": "o000000002",
+          "key": "application-148-9001",
+          "updatedAt": "2026-12-10T09:56:54.607Z",
+          "name": "【示例】事项标题 application-148-9001",
+          "status": {
+            "objectId": "o000000003",
+            "name": "已处理",
+            "type": "InProgress"
+          },
+          "objectId": "o000000002",
+          "values": {
+            "Actual_start_time": 1796832000000,
+            "Actual_end_time": 1796832000000,
+            "Completion_time": 1,
+            "CustomVersion": [
+              {
+                "objectId": "o000000004",
+                "name": "DQCM-1.0.2",
+                "archived": false,
+                "workspace": "o000000001"
+              }
+            ],
+            "Defect_type": [
+              "数据问题"
+            ],
+            "priority": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "PlanStartTime": 1796745600000,
+            "PlanFinishTime": 1796832000000,
+            "PlanTime": 1,
+            "assignee": [
+              {
+                "objectId": "o000000005",
+                "value": "o000000005",
+                "username": "W90000001",
+                "nickname": "示例用户1",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户1(W90000001)"
+              }
+            ],
+            "repairUser": [
+              {
+                "objectId": "o000000006",
+                "value": "o000000006",
+                "username": "W90000002",
+                "nickname": "示例用户2",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户2(W90000002)",
+                "values": {
+                  "__anonymized": "用户 HR 扩展字段已脱敏"
+                }
+              }
+            ],
+            "Orderofeverity": [
+              "一般"
+            ],
+            "earlyWarning": {}
+          },
+          "rowId": "o000000002"
+        },
+        {
+          "dataQuotes": {},
+          "workspace": {
+            "objectId": "o000000001",
+            "key": "application-148",
+            "name": "质量管理系统迭代项目",
+            "isArchived": false
+          },
+          "itemType": {
+            "objectId": "Sfuhy6Y4lT",
+            "key": "quexian",
+            "name": "缺陷",
+            "icon": "/icons/Issue_Bug.svg"
+          },
+          "createdAt": "2026-12-01T13:44:29.047Z",
+          "id": "o000000007",
+          "key": "application-148-9002",
+          "updatedAt": "2026-12-03T07:50:34.017Z",
+          "name": "【示例】事项标题 application-148-9002",
+          "status": {
+            "objectId": "o000000003",
+            "name": "已处理",
+            "type": "InProgress"
+          },
+          "objectId": "o000000007",
+          "values": {
+            "Actual_start_time": 1796198400000,
+            "Actual_end_time": 1796198700000,
+            "Completion_time": 0.5,
+            "CustomVersion": [
+              {
+                "objectId": "o000000004",
+                "name": "DQCM-1.0.2",
+                "archived": false,
+                "workspace": "o000000001"
+              }
+            ],
+            "Defect_type": [
+              "功能问题"
+            ],
+            "priority": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "PlanStartTime": 1795622400000,
+            "PlanFinishTime": 1796227200000,
+            "PlanTime": 1,
+            "assignee": [
+              {
+                "objectId": "o000000005",
+                "value": "o000000005",
+                "username": "W90000001",
+                "nickname": "示例用户1",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户1(W90000001)"
+              }
+            ],
+            "repairUser": [
+              {
+                "objectId": "o000000006",
+                "value": "o000000006",
+                "username": "W90000002",
+                "nickname": "示例用户2",
+                "enabled": true,
+                "deleted": false,
+                "label": "示例用户2(W90000002)",
+                "values": {
+                  "__anonymized": "用户 HR 扩展字段已脱敏"
+                }
+              }
+            ],
+            "Orderofeverity": [
+              "一般"
+            ],
+            "earlyWarning": {}
+          },
+          "rowId": "o000000007"
+        }
+      ],
+      "nextSearchAfter": [
+        "o000000008"
+      ]
+    }
+  }
+}

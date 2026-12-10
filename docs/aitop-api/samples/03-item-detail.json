@@ -1,0 +1,1096 @@
+{
+  "_note": "GET /api/team/parse/api/items/{objectId}；fields（字段定义）单独放在 04-item-detail-fields.json",
+  "request": {
+    "method": "GET",
+    "url": "https://aitop.anta.com/api/team/parse/api/items/{objectId}"
+  },
+  "response": {
+    "customFieldKeys": [
+      "Defect_description",
+      "xiufubanben",
+      "sprint",
+      "Affiliated_project",
+      "belongSystem",
+      "Defect_type",
+      "Orderofeverity",
+      "Defect_source",
+      "environment",
+      "Probability_of_occurrence",
+      "Discovery_mode",
+      "Test_phase",
+      "CustomVersion",
+      "PlanStartTime",
+      "PlanFinishTime",
+      "PlanTime",
+      "Actual_start_time",
+      "Actual_end_time",
+      "Completion_time",
+      "solution",
+      "defectHandlers",
+      "repairUser",
+      "ReopenNumber",
+      "verifierUser",
+      "Upload_attachment",
+      "SecurityLevel",
+      "Tag",
+      "HasCupidTestCase",
+      "HasCupidTestPlan",
+      "CupidTestPlanIds",
+      "CupidTestCaseIds",
+      "Relations",
+      "name",
+      "itemType",
+      "workspace",
+      "workflow",
+      "status",
+      "board",
+      "assignee",
+      "priority"
+    ],
+    "item": {
+      "createdAt": "2026-12-09T10:47:31.083Z",
+      "updatedAt": "2026-12-10T09:56:54.607Z",
+      "key": "application-148-9001",
+      "name": "【示例】事项标题 application-148-9001",
+      "status": {
+        "createdAt": "2025-01-06T08:01:30.657Z",
+        "updatedAt": "2025-01-06T08:01:30.657Z",
+        "name": "已处理",
+        "type": "InProgress",
+        "isDefault": false,
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000011"
+        },
+        "objectId": "o000000003",
+        "__type": "Object",
+        "className": "Status"
+      },
+      "values": {
+        "PlanTime": 1,
+        "assignee": [
+          {
+            "label": "示例用户1(W90000001)",
+            "value": "o000000005",
+            "deleted": false,
+            "enabled": true,
+            "nickname": "示例用户1",
+            "username": "W90000001"
+          }
+        ],
+        "priority": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+        "solution": [
+          "已解决"
+        ],
+        "Test_phase": [
+          "回归测试"
+        ],
+        "repairUser": [
+          {
+            "label": "示例用户2(W90000002)",
+            "value": "o000000006",
+            "deleted": false,
+            "enabled": true,
+            "nickname": "示例用户2",
+            "username": "W90000002",
+            "oneUserId": 1505
+          }
+        ],
+        "Defect_type": [
+          "数据问题"
+        ],
+        "ItemHandler": {
+          "users": [
+            {
+              "label": "示例用户2(W90000002)",
+              "value": "o000000006",
+              "deleted": false,
+              "enabled": true,
+              "nickname": "示例用户2",
+              "username": "W90000002",
+              "oneUserId": 1505
+            },
+            {
+              "key": "automation",
+              "label": "automation",
+              "value": "o000000009"
+            },
+            {
+              "key": "webtrigger",
+              "label": "webtrigger",
+              "value": "o000000010"
+            }
+          ],
+          "groups": [],
+          "workspaceRoles": []
+        },
+        "environment": [
+          "SIT"
+        ],
+        "belongSystem": [
+          "SYSID0233"
+        ],
+        "inProgressAt": 1796896607112,
+        "r_scrum_rank": "0|hzzzzy:zzzzxx1d",
+        "verifierUser": [
+          {
+            "label": "示例用户2(W90000002)",
+            "value": "o000000006",
+            "deleted": false,
+            "enabled": true,
+            "nickname": "示例用户2",
+            "username": "W90000002",
+            "oneUserId": 1505
+          }
+        ],
+        "CustomVersion": [
+          {
+            "label": "DQCM-1.0.2",
+            "value": "o000000004",
+            "delay": false
+          }
+        ],
+        "Defect_source": [
+          "新需求 Bug"
+        ],
+        "PlanStartTime": 1796745600000,
+        "Discovery_mode": [
+          "用例发现"
+        ],
+        "Orderofeverity": [
+          "一般"
+        ],
+        "PlanFinishTime": 1796832000000,
+        "Actual_end_time": 1796832000000,
+        "Completion_time": 1,
+        "Actual_start_time": 1796832000000,
+        "Upload_attachment": [
+          {
+            "uid": "d93aa355-00d6-460f-a3f6-96a78e85276d",
+            "url": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+            "href": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+            "name": "配置表第2页-170845残留行.png",
+            "status": "done",
+            "linkProps": {
+              "download": "配置表第2页-170845残留行.png"
+            }
+          }
+        ],
+        "Affiliated_project": [
+          "application-148"
+        ],
+        "Defect_description": [
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "【前置条件】"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "1、SIT 环境，市场质量管理 → 斐乐货号匹配供应商过滤配置表。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "2、管理员账号登录。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "【操作步骤】"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "1、打开斐乐货号匹配供应商过滤配置表页面，等待列表加载。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "2、逐页浏览列表，核对供应商编码与预置配置。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "3、观察第 2 页列表行。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "【实际结果】"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "1、列表第 2 页出现供应商编码 170845 的行（供应商全称：供应商-吴），创建人为「管理员」而非预置的 admin，创建时间 2026-12-02。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "2、该编码不在预置配置数据范围内，页面与后台数据均可见，疑似历史操作残留的脏数据。"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "【预期结果】"
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "children": [
+              {
+                "text": "列表只展示有效的配置数据，不应出现预置数据之外的残留行；历史脏数据应被清理或隔离。"
+              }
+            ]
+          }
+        ],
+        "Probability_of_occurrence": [
+          "必现"
+        ],
+        "xiufubanben": [],
+        "__editor__html": {
+          "Defect_description": "<p class =\"slate-p\">【前置条件】</p><p class =\"slate-p\">1、SIT 环境，市…（示例已截断）"
+        }
+      },
+      "itemType": {
+        "createdAt": "2021-11-16T01:27:24.501Z",
+        "updatedAt": "2021-11-16T01:27:24.501Z",
+        "key": "quexian",
+        "icon": "/icons/Issue_Bug.svg",
+        "name": "缺陷",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "jasPZZVVEQ"
+        },
+        "objectId": "Sfuhy6Y4lT",
+        "__type": "Object",
+        "className": "ItemType"
+      },
+      "ancestors": [],
+      "workspace": {
+        "createdAt": "2025-04-20T03:00:06.833Z",
+        "updatedAt": "2026-11-30T09:48:41.056Z",
+        "key": "application-148",
+        "lead": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000012"
+        },
+        "name": "质量管理系统迭代项目",
+        "icon": "/project/icons/ProductIcon.svg",
+        "itemTypeScheme": {
+          "__type": "Pointer",
+          "className": "ItemTypeScheme",
+          "objectId": "o000000013"
+        },
+        "itemTypeScreenScheme": {
+          "__type": "Pointer",
+          "className": "ItemTypeScreenScheme",
+          "objectId": "o000000014"
+        },
+        "workflowScheme": {
+          "__type": "Pointer",
+          "className": "WorkflowScheme",
+          "objectId": "ReytQeVebS"
+        },
+        "workspaceTemplate": {
+          "__type": "Pointer",
+          "className": "WorkspaceTemplate",
+          "objectId": "bACazfJypG"
+        },
+        "permissionScheme": {
+          "__type": "Pointer",
+          "className": "PermissionScheme",
+          "objectId": "o000000015"
+        },
+        "notificationScheme": {
+          "__type": "Pointer",
+          "className": "NotificationScheme",
+          "objectId": "o000000016"
+        },
+        "tags": [],
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000012"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "ACL": {
+          "d8f918a4aa": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:gCYxlmxyka": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:OMJF4rdAZu": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:10e0db5e4b": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:e8976aab52": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:aa6e02c990": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:b2374f342b": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:ef4c628eba": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3295c76acb": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:4997cdb469": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:fe57c2e008": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:a96d3c8bd1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:795c442636": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:8f00665ce8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3015b3edc9": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:0d928d4bf8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:35b90b4568": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:3223efbc24": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:8597834fa8": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:4a3365a46c": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:e2d7fbdea1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:c859d284dc": {
+            "read": true
+          },
+          "group:6ffaa6bb0b": {
+            "read": true
+          },
+          "2035300f18": {
+            "read": true
+          },
+          "a01de013b9": {
+            "read": true
+          },
+          "f0561080d1": {
+            "read": true
+          },
+          "d301b44265": {
+            "read": true
+          },
+          "d806d7ffda": {
+            "read": true
+          },
+          "fb60d411a5": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:fe25b4b871": {
+            "read": true
+          },
+          "a7a98f75b9": {
+            "read": true
+          },
+          "a9e41bfec0": {
+            "read": true
+          },
+          "2317b5f925": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:c409ec990f": {
+            "read": true
+          },
+          "group:5f93f98352": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:f0561080d1": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:600c3540f6": {
+            "read": true
+          },
+          "8dc8b4be86": {
+            "read": true
+          },
+          "e9ba40e2c5": {
+            "read": true
+          },
+          "9e5f8b3e97": {
+            "read": true
+          },
+          "89242e60eb": {
+            "read": true
+          },
+          "7bd197eacd": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:1f0806eae3": {
+            "read": true
+          },
+          "group:6fb5b46480": {
+            "read": true
+          },
+          "4d9ee44e45": {
+            "read": true
+          },
+          "9d56260243": {
+            "read": true
+          },
+          "f3af73ae04": {
+            "read": true
+          },
+          "group:c0879c71b5": {
+            "read": true
+          },
+          "f24d240521": {
+            "read": true
+          },
+          "8053ae6dc5": {
+            "read": true
+          },
+          "7e9ba5f5bb": {
+            "read": true
+          },
+          "86f79f5995": {
+            "read": true
+          },
+          "4374c8919d": {
+            "read": true
+          },
+          "2e47d2c26c": {
+            "read": true
+          },
+          "d813fd1843": {
+            "read": true
+          },
+          "group:dee729311e": {
+            "read": true
+          },
+          "1e5352d03c": {
+            "read": true
+          },
+          "f3d5d92f4f": {
+            "read": true
+          },
+          "72ff3444c7": {
+            "read": true
+          },
+          "28f1972187": {
+            "read": true
+          },
+          "2b9b49b288": {
+            "read": true
+          },
+          "fe750a47e7": {
+            "read": true
+          },
+          "1c670ae7c3": {
+            "read": true
+          },
+          "1336092c05": {
+            "read": true
+          },
+          "workspaceRole:w5dajPUSF3:6cd0923353": {
+            "read": true
+          },
+          "*": {
+            "write": true
+          }
+        },
+        "objectId": "o000000001",
+        "__type": "Object",
+        "className": "Workspace"
+      },
+      "version": 90,
+      "createdBy": {
+        "createdAt": "2026-08-25T06:30:00.336Z",
+        "updatedAt": "2026-11-22T19:00:02.942Z",
+        "username": "W90000001",
+        "email": "user1@example.com",
+        "emailVerified": false,
+        "nickname": "示例用户1",
+        "enabled": true,
+        "deleted": false,
+        "isSystem": false,
+        "language": "zh-CN",
+        "values": {
+          "__anonymized": "用户 HR 扩展字段已脱敏"
+        },
+        "oneUserId": 64727,
+        "role": {
+          "createdAt": "2021-11-08T01:12:32.585Z",
+          "updatedAt": "2026-12-09T17:15:29.280Z",
+          "name": "member",
+          "tag": "成员",
+          "isRoot": true,
+          "isSystem": true,
+          "users": {
+            "__type": "Relation",
+            "className": "_User"
+          },
+          "roles": {
+            "__type": "Relation",
+            "className": "_Role"
+          },
+          "groups": {
+            "__type": "Relation",
+            "className": "Group"
+          },
+          "ACL": {
+            "*": {
+              "read": true,
+              "write": true
+            }
+          },
+          "objectId": "o000000017"
+        },
+        "objectId": "o000000005",
+        "__type": "Object",
+        "className": "_User"
+      },
+      "updatedBy": {
+        "createdAt": "2025-05-20T01:31:26.085Z",
+        "updatedAt": "2026-11-22T19:00:02.946Z",
+        "username": "W90000002",
+        "email": "user2@example.com",
+        "emailVerified": false,
+        "nickname": "示例用户2",
+        "enabled": true,
+        "deleted": false,
+        "isSystem": false,
+        "language": "zh-CN",
+        "values": {
+          "__anonymized": "用户 HR 扩展字段已脱敏"
+        },
+        "oneUserId": 1505,
+        "role": {
+          "createdAt": "2021-11-08T01:12:32.585Z",
+          "updatedAt": "2026-12-09T17:15:29.280Z",
+          "name": "member",
+          "tag": "成员",
+          "isRoot": true,
+          "isSystem": true,
+          "users": {
+            "__type": "Relation",
+            "className": "_User"
+          },
+          "roles": {
+            "__type": "Relation",
+            "className": "_Role"
+          },
+          "groups": {
+            "__type": "Relation",
+            "className": "Group"
+          },
+          "ACL": {
+            "*": {
+              "read": true,
+              "write": true
+            }
+          },
+          "objectId": "o000000017"
+        },
+        "objectId": "o000000006",
+        "__type": "Object",
+        "className": "_User"
+      },
+      "ACL": {
+        "itemRole:DPxIDVCO5F": {
+          "read": true
+        },
+        "2b9b49b288": {
+          "read": true
+        },
+        "d806d7ffda": {
+          "read": true
+        },
+        "*": {
+          "write": true
+        }
+      },
+      "isWatching": false,
+      "objectId": "o000000002"
+    },
+    "approvalInfo": {
+      "approvalActive": false,
+      "approvalExist": false
+    },
+    "checkInInfo": {
+      "active": false,
+      "checkInExist": false
+    },
+    "watchers": [],
+    "hasComment": false,
+    "screen": {
+      "createdAt": "2025-01-06T08:01:30.672Z",
+      "updatedAt": "2026-07-15T11:48:54.828Z",
+      "name": "缺陷-界面",
+      "config": {
+        "labelAlign": "left",
+        "labelWidth": 104,
+        "columnsPadding": 0
+      },
+      "layout": {
+        "_id": "8847d6f7-404a-4d9f-8e47-b603fb8798df",
+        "children": [
+          {
+            "_id": "Defect_description",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "Editor"
+          },
+          {
+            "_id": "xiufubanben",
+            "config": {
+              "hiddenLabel": false,
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "CustomVersion"
+          },
+          {
+            "_id": "sprint",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Sprint"
+          },
+          {
+            "_id": "Affiliated_project",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "BindWorkspace"
+          },
+          {
+            "_id": "belongSystem",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Defect_type",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Checkbox_module",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "Checkbox"
+          },
+          {
+            "_id": "Orderofeverity",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Defect_source",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "environment",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Probability_of_occurrence",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Discovery_mode",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "Test_phase",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "CustomVersion",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "CustomVersion"
+          },
+          {
+            "_id": "PlanStartTime",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Date"
+          },
+          {
+            "_id": "PlanFinishTime",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Date"
+          },
+          {
+            "_id": "PlanTime",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Number"
+          },
+          {
+            "_id": "a4836df2-21bd-4177-9b9b-b78f74ebb63e",
+            "config": {
+              "icon": "TabsContainerDesc",
+              "tabPosition": "top",
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "children": [
+              {
+                "_id": "44e9ec30-3ab3-4799-a8eb-c23213fc72b2",
+                "config": {
+                  "title": "完成"
+                },
+                "children": [
+                  {
+                    "_id": "Actual_start_time",
+                    "config": {
+                      "layoutConfig": {
+                        "componentCols": 12,
+                        "enableCustomWidth": true
+                      }
+                    },
+                    "component": "Date"
+                  },
+                  {
+                    "_id": "Actual_end_time",
+                    "config": {
+                      "layoutConfig": {
+                        "componentCols": 12,
+                        "enableCustomWidth": true
+                      }
+                    },
+                    "component": "Date"
+                  },
+                  {
+                    "_id": "Completion_time",
+                    "config": {
+                      "layoutConfig": {
+                        "componentCols": 12
+                      }
+                    },
+                    "component": "EmployeeDailyWorkHour"
+                  }
+                ],
+                "component": "_c_wrapper_tabpane"
+              }
+            ],
+            "component": "_c_block_tabs"
+          },
+          {
+            "_id": "solution",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Dropdown"
+          },
+          {
+            "_id": "defectHandlers",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "User"
+          },
+          {
+            "_id": "repairUser",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "User"
+          },
+          {
+            "_id": "ReopenNumber",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Number"
+          },
+          {
+            "_id": "verifierUser",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "User"
+          },
+          {
+            "_id": "Upload_attachment",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "File"
+          },
+          {
+            "_id": "SecurityLevel",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "SecurityLevel"
+          },
+          {
+            "_id": "Tag",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12,
+                "enableCustomWidth": true
+              }
+            },
+            "component": "Tag"
+          },
+          {
+            "_id": "HasCupidTestCase",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "FieldPresence"
+          },
+          {
+            "_id": "HasCupidTestPlan",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "FieldPresence"
+          },
+          {
+            "_id": "CupidTestPlanIds",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "Tag"
+          },
+          {
+            "_id": "CupidTestCaseIds",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "Tag"
+          },
+          {
+            "_id": "Relations",
+            "config": {
+              "layoutConfig": {
+                "componentCols": 12
+              }
+            },
+            "component": "Link"
+          }
+        ],
+        "component": "_c_root"
+      },
+      "description": "正规数据勿删",
+      "validations": {},
+      "customFieldKeys": [
+        "Defect_description",
+        "xiufubanben",
+        "sprint",
+        "Affiliated_project",
+        "belongSystem",
+        "Defect_type",
+        "Orderofeverity",
+        "Defect_source",
+        "environment",
+        "Probability_of_occurrence",
+        "Discovery_mode",
+        "Test_phase",
+        "CustomVersion",
+        "PlanStartTime",
+        "PlanFinishTime",
+        "PlanTime",
+        "Actual_start_time",
+        "Actual_end_time",
+        "Completion_time",
+        "solution",
+        "defectHandlers",
+        "repairUser",
+        "ReopenNumber",
+        "verifierUser",
+        "Upload_attachment",
+        "SecurityLevel",
+        "Tag",
+        "HasCupidTestCase",
+        "HasCupidTestPlan",
+        "CupidTestPlanIds",
+        "CupidTestCaseIds",
+        "Relations"
+      ],
+      "beforeSaveScript": {
+        "script": "const formValType = formVal?.__screen_type;\n//实际完成时间\nconst Actual_end_time = formVal?.Actual_end_time || originalFormVal?.Actual_end_time;\n//实际开始时间\nconst Actual_start_time = formVal?.Actual_start_time || originalFormVal?.Actual_start_time;\n…（示例已截断）"
+      },
+      "defaultValuesScript": {},
+      "afterCreatedItemScript": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "rtawKMYOEC"
+    },
+    "revoke": false,
+    "fields": "[共 38 个字段定义，见 04-item-detail-fields.json]"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "_note": "错误统一是 {code, error, trace}；路由不存在时网关返回 200 + SPA 的 index.html（不是 404），判断必须看响应能不能 JSON.parse",
+  "iql_bare_date": {
+    "status": 400,
+    "body": {
+      "code": -1,
+      "error": "Please check field of IQL named 创建时间 formatted correctly",
+      "trace": "e22ff0498f2d90e77ca2c531f31528c5"
+    }
+  },
+  "iql_unknown_field": {
+    "status": 400,
+    "body": {
+      "code": -1,
+      "error": "IQL error: CustomField 不存在的字段 not found",
+      "trace": "298d0a286b65218a6ed998d459a48850"
+    }
+  },
+  "iql_syntax": {
+    "status": 400,
+    "body": {
+      "code": -1,
+      "error": "IQL语法有误，查询失败，请检查IQL",
+      "trace": "e529eb11e28b8082e2a85aae37ef7686"
+    }
+  },
+  "report_invalid_orderBy": {
+    "status": 400,
+    "body": {
+      "code": 142,
+      "error": "无效的排序字段",
+      "trace": "e42e94ad801b5d59451776f591b23a48"
+    }
+  },
+  "parse_non_existent_class": {
+    "status": 400,
+    "body": {
+      "code": 119,
+      "error": "This user is not allowed to access non-existent class: ManHour",
+      "trace": "4e9b93cde92238c434faf7d2d5bf9b2a"
+    }
+  }
+}

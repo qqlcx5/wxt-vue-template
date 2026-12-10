@@ -27,3 +27,7 @@ web-ext.config.ts
 .tmp-tests/
 .env*
 reference/
+
+# 本地工具链与含凭据的 MCP 桥接脚本
+.agents/
+.cache/

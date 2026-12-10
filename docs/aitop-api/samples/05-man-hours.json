@@ -1,0 +1,50 @@
+{
+  "_note": "工时只有「按事项」维度：没有按人/按日期区间的批量接口（探测过的路径都返回 SPA HTML）",
+  "read": {
+    "request": {
+      "method": "GET",
+      "url": "https://aitop.anta.com/api/team/parse/api/man-hours/items/{objectId}"
+    },
+    "response": {
+      "records": [
+        {
+          "workDate": "2026-12-10",
+          "hours": 1
+        }
+      ]
+    }
+  },
+  "readWithRange": {
+    "request": {
+      "method": "GET",
+      "url": "https://aitop.anta.com/api/team/parse/api/man-hours/items/{objectId}?startDate=2026-11-01&endDate=2026-12-10"
+    },
+    "response": {
+      "records": [
+        {
+          "workDate": "2026-12-10",
+          "hours": 1
+        }
+      ]
+    },
+    "_note": "带 startDate/endDate 时返回结构相同（本次样本区间内只有一条记录，无法证明是否真的按区间过滤，使用时以全量为准）"
+  },
+  "write": {
+    "request": {
+      "method": "PUT",
+      "url": "https://aitop.anta.com/api/team/parse/api/man-hours/record",
+      "body": {
+        "itemId": "{objectId}",
+        "itemTypeId": "{itemType.objectId}",
+        "workDate": "2026-12-10",
+        "hours": 1,
+        "workspaceKey": "application-148"
+      }
+    },
+    "response": {
+      "workDate": "2026-12-10",
+      "hours": 1
+    },
+    "_note": "hours 传 null 表示清掉当天记录；服务端不校验日期是否未来、不校验工时上限、不校验权限，规则必须由客户端拦"
+  }
+}

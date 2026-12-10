@@ -1,0 +1,97 @@
+{
+  "_note": "GET /api/team/parse/api/permissions/current/application-148；boards / pluginBoards 是 boardKey -> 权限码数组",
+  "response": {
+    "permissions": [
+      "ADD_ATTACHMENT",
+      "ADD_COMMENT",
+      "ADD_ITEMS",
+      "ADD_PUBLIC_VIEW",
+      "ADD_VERSION",
+      "ADMINISTER_WATCHER",
+      "BATCH_EDIT_ITEMS_VISIBILITY",
+      "BATCH_STATUS_FLOW_ITEMS_VISIBILITY",
+      "BROWSER_ITEMS",
+      "BROWSER_WORKSPACES",
+      "DELETE_COMMENT",
+      "EDIT_ALL_COMMENT",
+      "EDIT_COMMENT",
+      "EMPTY",
+      "EXPORT_ITEMS",
+      "ITEMS_RELATION",
+      "MODIFY_ITEMS",
+      "REMOVE_ITEMS_RELATION",
+      "VERSION_DELETE",
+      "VERSION_EDIT",
+      "VERSION_MANAGER"
+    ],
+    "boards": {
+      "cb606a76-a1ef-4f5c-ab06-e5fa2d66c1bb": [
+        "BROWSER_BOARDS"
+      ],
+      "27a84ffd-da6a-44ae-95f7-bfa6abd1cfa2": [
+        "BROWSER_BOARDS"
+      ],
+      "bf0408e1-c74c-46ee-9098-73abb69b3f6c": [
+        "BROWSER_BOARDS"
+      ],
+      "40f1365a-06f6-4ef1-8b85-b3ff9b6fa96c": [
+        "BROWSER_BOARDS"
+      ],
+      "288c1dd7-3be4-4f6f-b2f4-4108ed8ba60d": [
+        "BROWSER_BOARDS"
+      ],
+      "0a521594-aed9-4467-9373-f3d57f63328c": [
+        "BROWSER_BOARDS"
+      ],
+      "43b549a2-b424-416c-95fa-fb810249d8af": [
+        "BROWSER_BOARDS"
+      ],
+      "e9f8fc2b-1b9c-4a7c-840f-6852141158aa": [
+        "BROWSER_BOARDS"
+      ],
+      "27685573-a0e4-4314-8b0c-b655e1d3f92a": [
+        "BROWSER_BOARDS"
+      ],
+      "2500545c-0300-432f-a371-757c9fde181b": [
+        "BROWSER_BOARDS"
+      ],
+      "project_risk_issue1758111214859": [
+        "BROWSER_BOARDS"
+      ],
+      "7f97b06a-7d83-4eff-949e-8444cf50a025": [
+        "BROWSER_BOARDS"
+      ],
+      "2446522c-321e-4a18-b0dc-4e5e7489ef59": [
+        "BROWSER_BOARDS"
+      ],
+      "08ec7614-0e33-460c-9b58-c3e8b3390fa3": [
+        "BROWSER_BOARDS"
+      ],
+      "9dc3a2c1-3f0a-4d92-be2d-482e07441a76": [
+        "BROWSER_BOARDS"
+      ]
+    },
+    "pluginBoards": {
+      "team_insight_charts_base_team_insight_charts_base_workspace": [
+        "BROWSER_BOARDS"
+      ],
+      "team_insight_charts_base_team_insight_test_manager": [
+        "BROWSER_BOARDS"
+      ],
+      "scrum_sprintPage": [
+        "BROWSER_BOARDS"
+      ],
+      "scrum_board": [
+        "BROWSER_BOARDS"
+      ],
+      "team_insight_charts_base_team_insight_workspace_overview": [
+        "BROWSER_BOARDS"
+      ]
+    },
+    "isLead": false,
+    "workspaceAuth": {
+      "hasMemberAuth": true,
+      "hasManageAuth": false
+    }
+  }
+}

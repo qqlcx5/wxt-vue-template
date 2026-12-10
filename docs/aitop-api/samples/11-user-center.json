@@ -1,0 +1,44 @@
+{
+  "_note": "GET /api/one/ANTA/rest/v1/companies/ANTA/users/current/center?supportTourist=true；工号取 payload.displayName，姓名取 payload.enterpriseCard，userId 是字符串",
+  "response": {
+    "code": 0,
+    "message": "查询成功!",
+    "payload": {
+      "userId": "1001",
+      "enterpriseCard": "示例用户2",
+      "imageUrl": null,
+      "displayName": "W90000002",
+      "bosKey": null,
+      "workWeiXin": null,
+      "realmType": "IAM",
+      "userType": "IAM",
+      "email": "user2@example.com",
+      "companyIdentity": "COMPANY_MEMBER",
+      "rtxAccount": null,
+      "roles": [
+        {
+          "id": 3,
+          "createUser": 1,
+          "createTime": "2024-12-19 20:55:59",
+          "updateUser": 1,
+          "updateTime": "2024-12-19 20:55:59",
+          "name": "企业成员",
+          "code": "COMPANY_MEMBER",
+          "editable": false,
+          "companyUuid": "ANTA",
+          "describes": "系统内置的角色，不能编辑修改",
+          "level": null,
+          "projectUuid": null,
+          "type": null,
+          "enableMemAdd": null
+        }
+      ],
+      "nickNameEnable": false,
+      "hasChangedPass": false,
+      "gitEmail": "user2@example.com",
+      "language": "zh-CN",
+      "hasLoginContent": false,
+      "loginContentRead": false
+    }
+  }
+}

@@ -1,0 +1,2055 @@
+{
+  "_note": "事项详情返回的 fields：当前事项类型可见字段的完整定义（含 fieldType.type/dataType/component、required/readonly/hidden、property、data 枚举）",
+  "fields": [
+    {
+      "createdAt": "2022-05-12T16:36:16.804Z",
+      "updatedAt": "2022-05-12T16:36:16.804Z",
+      "key": "SecurityLevel",
+      "name": "安全级别",
+      "readonly": false,
+      "fieldType": {
+        "createdAt": "2022-05-12T16:36:16.804Z",
+        "updatedAt": "2022-05-12T16:36:35.939Z",
+        "key": "SecurityLevel",
+        "name": "安全级别",
+        "type": "System",
+        "dataType": "object",
+        "disabled": false,
+        "component": "SecurityLevel",
+        "defaultKey": "SecurityLevel",
+        "description": "通过选择的选项，控制界面可见性的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000020",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "description": "安全级别",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "objectId": "o000000021"
+    },
+    {
+      "createdAt": "2025-03-24T11:43:05.674Z",
+      "updatedAt": "2025-03-24T11:43:05.674Z",
+      "key": "verifierUser",
+      "name": "验收人",
+      "property": {
+        "mode": "multiple"
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:28.852Z",
+        "updatedAt": "2025-01-07T10:54:00.499Z",
+        "key": "User",
+        "name": "用户",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "User",
+        "defaultKey": "User",
+        "description": "支持选择一个或多个用户的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000022",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "objectId": "o000000024",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.670Z",
+      "updatedAt": "2025-01-06T08:01:30.670Z",
+      "key": "Test_phase",
+      "data": {
+        "customData": [
+          {
+            "label": "开发自测",
+            "value": "开发自测"
+          },
+          {
+            "label": "冒烟测试",
+            "value": "冒烟测试"
+          },
+          {
+            "label": "系统测试",
+            "value": "系统测试"
+          },
+          {
+            "label": "回归测试",
+            "value": "回归测试"
+          },
+          {
+            "label": "UAT 测试",
+            "value": "UAT 测试"
+          },
+          {
+            "label": "线上验证",
+            "value": "线上验证"
+          }
+        ]
+      },
+      "name": "测试阶段",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000025",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-06-13T10:46:17.538Z",
+      "updatedAt": "2026-04-01T12:50:19.936Z",
+      "key": "PlanTime",
+      "name": "计划用时",
+      "property": {
+        "max": 24,
+        "min": 0,
+        "step": 1,
+        "type": "int",
+        "precision": 1,
+        "addonAfter": "小时",
+        "placeholder": "最长不超24小时"
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:38:09.965Z",
+        "updatedAt": "2025-01-07T10:54:00.499Z",
+        "key": "Number",
+        "name": "数值",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Number",
+        "defaultKey": "Number",
+        "description": "仅允许输入数值的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000026",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000027"
+      },
+      "objectId": "o000000028",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2021-08-23T01:19:10.727Z",
+      "updatedAt": "2024-12-23T08:54:12.932Z",
+      "key": "workspace",
+      "name": "所属空间",
+      "fieldType": {
+        "createdAt": "2021-08-23T00:50:49.588Z",
+        "updatedAt": "2021-08-23T00:50:49.588Z",
+        "key": "Workspace",
+        "name": "空间",
+        "type": "System",
+        "dataType": "string",
+        "disabled": false,
+        "component": "Workspace",
+        "defaultKey": "Workspace",
+        "description": "用于选择空间的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000029",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "description": "空间",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000010"
+      },
+      "objectId": "o000000030",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.661Z",
+      "updatedAt": "2025-09-03T12:04:56.869Z",
+      "key": "Orderofeverity",
+      "data": {
+        "customData": [
+          {
+            "label": "致命",
+            "value": "致命"
+          },
+          {
+            "label": "严重",
+            "value": "严重"
+          },
+          {
+            "label": "一般",
+            "value": "一般"
+          },
+          {
+            "label": "轻微",
+            "value": "轻微"
+          }
+        ]
+      },
+      "name": "严重程度",
+      "property": {
+        "fieldDesc": "【致命】：系统崩溃、中断、死机、数据丢失、安全问题、主要功能未实现、严重错误且没有应急解决方案、系统性能严重低于最低要求。【严重】：数据错误、程序逻辑错误。【一般】：功能小错误且有应急解决方案。【轻微】：人机交互或界面优化建议、提示语等拼写小错误，不影响用户正常使用。",
+        "defaultValue": []
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "objectId": "o000000031",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.662Z",
+      "updatedAt": "2026-04-01T12:49:17.281Z",
+      "key": "PlanStartTime",
+      "name": "计划开始时间",
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD",
+        "fieldDesc": "",
+        "pickerType": "date",
+        "placeholder": "请选择",
+        "defaultValue": null
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:00.776Z",
+        "updatedAt": "2024-12-23T08:54:12.139Z",
+        "key": "Date",
+        "name": "日期",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Date",
+        "defaultKey": "Date",
+        "description": "仅允许输入或选择日期的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "cFdABEFcts",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000027"
+      },
+      "objectId": "o000000032",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.669Z",
+      "updatedAt": "2025-04-10T11:35:41.330Z",
+      "key": "Defect_description",
+      "name": "缺陷描述",
+      "property": {
+        "fieldDesc": "",
+        "maxLength": "",
+        "placeholder": "请输入",
+        "defaultValue": [
+          {
+            "id": "52rrc",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【前置条件】"
+              }
+            ]
+          },
+          {
+            "id": "06fof",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【操作步骤】"
+              }
+            ]
+          },
+          {
+            "id": "35crj",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【实际结果】"
+              }
+            ]
+          },
+          {
+            "id": "ayul8",
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "【预期结果】"
+              }
+            ]
+          },
+          {
+            "id": "jpc62",
+            "type": "p",
+            "children": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:40:26.464Z",
+        "updatedAt": "2024-12-23T08:54:12.138Z",
+        "key": "Editor",
+        "name": "编辑器",
+        "type": "Custom",
+        "dataType": "object",
+        "disabled": false,
+        "component": "Editor",
+        "defaultKey": "Editor",
+        "description": "支持富文本格式内容的输入组件",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000033",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000034"
+      },
+      "objectId": "o000000035",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.662Z",
+      "updatedAt": "2025-01-06T08:01:30.662Z",
+      "key": "PlanFinishTime",
+      "name": "计划结束时间",
+      "property": {
+        "range": null,
+        "format": "YYYY-MM-DD",
+        "fieldDesc": "",
+        "pickerType": "date",
+        "placeholder": "",
+        "defaultValue": null
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:00.776Z",
+        "updatedAt": "2024-12-23T08:54:12.139Z",
+        "key": "Date",
+        "name": "日期",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Date",
+        "defaultKey": "Date",
+        "description": "仅允许输入或选择日期的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "cFdABEFcts",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000036",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.662Z",
+      "updatedAt": "2026-12-08T11:13:54.837Z",
+      "key": "Tag",
+      "data": {
+        "customData": [
+          {
+            "value": "公共",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "大",
+            "workspaceKey": "AITOP001"
+          },
+          {
+            "value": "南美",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "非架构问题",
+            "workspaceKey": "FI-26-265"
+          },
+          {
+            "value": "架构问题",
+            "workspaceKey": "FI-26-265"
+          },
+          {
+            "value": "环境",
+            "workspaceKey": "application-637"
+          },
+          {
+            "value": "东南亚9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "欧洲9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "欧洲",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "9610",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "考勤",
+            "workspaceKey": "_team"
+          },
+          {
+            "value": "门户自助",
+            "workspaceKey": "_team"
+          },
+          {
+            "value": "组织",
+            "workspaceKey": "application-188"
+          },
+          {
+            "value": "海外技术优化",
+            "workspaceKey": "application-7"
+          },
+          {
+            "value": "BPM",
+            "workspaceKey": "application-188"
+          },
+          {
+            "value": "开发任务",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "智能审核-城市模块",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "智能审核-agent",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "薪酬",
+            "workspaceKey": "application-188"
+          },
+          {
+            "value": "人事",
+            "workspaceKey": "_team"
+          },
+          {
+            "value": "人事",
+            "workspaceKey": "filters"
+          },
+          {
+            "value": "考勤",
+            "workspaceKey": "filters"
+          },
+          {
+            "value": "薪酬",
+            "workspaceKey": "filters"
+          },
+          {
+            "value": "薪酬",
+            "workspaceKey": "_team"
+          },
+          {
+            "value": "人事",
+            "workspaceKey": "application-188"
+          },
+          {
+            "value": "人事",
+            "workspaceKey": "workspaces"
+          },
+          {
+            "value": "组织",
+            "workspaceKey": "workspaces"
+          },
+          {
+            "value": "考勤",
+            "workspaceKey": "application-188"
+          },
+          {
+            "value": "智能审核-台账引擎",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "智能审核-规则配置",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "驾驶舱-平台基础功能",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "规则配置",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "台账",
+            "workspaceKey": "FI-26-278"
+          },
+          {
+            "value": "badcase",
+            "workspaceKey": "application-580"
+          },
+          {
+            "value": "badcase",
+            "workspaceKey": "AIGC"
+          },
+          {
+            "value": "badcase",
+            "workspaceKey": "application-561"
+          },
+          {
+            "value": "badcase",
+            "workspaceKey": "application-345"
+          },
+          {
+            "value": "生意仪表盘搭建",
+            "workspaceKey": "PR-26-190"
+          },
+          {
+            "value": "Badcase",
+            "workspaceKey": "workspaces"
+          },
+          {
+            "value": "1",
+            "workspaceKey": "_team"
+          },
+          {
+            "__truncated": "原数组 238 项，示例保留前 40 项"
+          }
+        ]
+      },
+      "name": "标签",
+      "property": {
+        "isCustomized": true
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:40:42.474Z",
+        "updatedAt": "2021-08-22T16:42:25.295Z",
+        "key": "Tag",
+        "name": "标签",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Tag",
+        "defaultKey": "Tag",
+        "description": "支持添加、多选",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000037",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000038"
+      },
+      "objectId": "DIWTnhwqun"
+    },
+    {
+      "createdAt": "2025-04-10T10:42:26.975Z",
+      "updatedAt": "2025-06-25T14:56:51.127Z",
+      "key": "belongSystem",
+      "name": "所属系统",
+      "property": {
+        "limitDataShow": true,
+        "limitDataShowCount": 5
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "缺陷使用",
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000039"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "dKGUHEcjdT",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-05-14T12:09:08.320Z",
+      "updatedAt": "2025-05-14T12:09:08.320Z",
+      "key": "xiufubanben",
+      "name": "修复版本",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-10-17T18:57:51.613Z",
+        "updatedAt": "2021-10-17T18:57:51.613Z",
+        "key": "CustomVersion",
+        "name": "版本（自定义）",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Version",
+        "defaultKey": "CustomVersion",
+        "description": "所属版本",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000041"
+        },
+        "objectId": "o000000042",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000043"
+      },
+      "objectId": "o000000044",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.669Z",
+      "updatedAt": "2025-01-06T08:01:30.669Z",
+      "key": "Actual_end_time",
+      "name": "实际结束时间",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:00.776Z",
+        "updatedAt": "2024-12-23T08:54:12.139Z",
+        "key": "Date",
+        "name": "日期",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Date",
+        "defaultKey": "Date",
+        "description": "仅允许输入或选择日期的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "cFdABEFcts",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000045",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.668Z",
+      "updatedAt": "2026-07-29T12:05:56.106Z",
+      "key": "CustomVersion",
+      "name": "所属版本",
+      "property": {
+        "fieldDesc": "请选择该缺陷是由哪个版本需求导致的"
+      },
+      "fieldType": {
+        "createdAt": "2021-10-17T18:57:51.613Z",
+        "updatedAt": "2021-10-17T18:57:51.613Z",
+        "key": "CustomVersion",
+        "name": "版本（自定义）",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Version",
+        "defaultKey": "CustomVersion",
+        "description": "所属版本",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000041"
+        },
+        "objectId": "o000000042",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "fJIPQVnBjZ",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2021-11-26T07:28:50.488Z",
+      "updatedAt": "2026-04-01T12:55:50.189Z",
+      "key": "priority",
+      "data": {
+        "customData": [
+          {
+            "key": "8f7912a5-9176-4a79-a269-2269ac42b5a2",
+            "name": "最高",
+            "color": "#BF2600",
+            "order": 5,
+            "描述": ""
+          },
+          {
+            "key": "af12151d-af82-407f-b0de-0b9985525cef",
+            "name": "较高",
+            "color": "#FF8B00",
+            "order": 4,
+            "描述": ""
+          },
+          {
+            "key": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "name": "普通",
+            "color": "#77A7FF",
+            "order": 3,
+            "描述": ""
+          },
+          {
+            "key": "1a3e1092-7d70-42ee-ad38-0e8d953c4c23",
+            "name": "较低",
+            "color": "#878C96",
+            "order": 2,
+            "描述": ""
+          },
+          {
+            "key": "fef17446-412d-43c9-8cd6-b73deb999010",
+            "name": "最低",
+            "color": "#D4D6D9",
+            "order": 1,
+            "描述": ""
+          }
+        ]
+      },
+      "name": "优先级",
+      "property": {
+        "defaultValue": "ca8c3e43-3e7b-444d-8940-d0967d944921"
+      },
+      "readonly": false,
+      "fieldType": {
+        "createdAt": "2021-11-25T23:12:58.859Z",
+        "updatedAt": "2021-12-09T04:24:00.208Z",
+        "key": "Priority",
+        "name": "优先级",
+        "type": "System",
+        "dataType": "string",
+        "disabled": false,
+        "component": "Priority",
+        "defaultKey": "Priority",
+        "description": "优先级",
+        "objectId": "o000000046",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000047"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000027"
+      },
+      "objectId": "FOKgTJaAEe",
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.672Z",
+      "updatedAt": "2025-08-06T12:28:34.811Z",
+      "key": "environment",
+      "data": {
+        "customData": [
+          {
+            "label": "DEV",
+            "value": "DEV"
+          },
+          {
+            "label": "SIT",
+            "value": "SIT"
+          },
+          {
+            "label": "UAT",
+            "value": "UAT"
+          },
+          {
+            "label": "PRE-PROD",
+            "value": "PRE-PROD"
+          },
+          {
+            "label": "PROD",
+            "value": "PROD"
+          },
+          {
+            "label": "PERF",
+            "value": "PERF"
+          },
+          {
+            "label": "TEST",
+            "value": "TEST",
+            "deleted": true
+          }
+        ]
+      },
+      "name": "环境",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "o000000048",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2021-08-23T01:23:01.120Z",
+      "updatedAt": "2021-09-12T23:41:27.671Z",
+      "key": "Relations",
+      "name": "事项关联",
+      "fieldType": {
+        "createdAt": "2021-08-23T00:55:36.712Z",
+        "updatedAt": "2022-04-06T01:25:29.660Z",
+        "key": "Link",
+        "name": "事项关联",
+        "type": "System",
+        "dataType": "object",
+        "disabled": false,
+        "component": "Link",
+        "defaultKey": "Link",
+        "description": "事项关联",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pmtLzwTuwd",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "description": "事项关联",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "objectId": "o000000049",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2026-07-15T11:47:18.420Z",
+      "updatedAt": "2026-07-15T11:47:25.385Z",
+      "key": "HasCupidTestCase",
+      "name": "是否关联测试用例",
+      "property": {
+        "targetFieldKey": "CupidTestCaseIds"
+      },
+      "fieldType": {
+        "createdAt": "2026-07-15T09:00:24.854Z",
+        "updatedAt": "2026-07-15T09:00:24.854Z",
+        "key": "FieldPresence",
+        "name": "字段存在",
+        "type": "Custom",
+        "dataType": "boolean",
+        "disabled": false,
+        "property": {},
+        "component": "FieldPresence",
+        "defaultKey": "FieldPresence",
+        "description": "判断字段存不存在",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000040"
+        },
+        "objectId": "o000000050",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "o000000051",
+      "readonly": false,
+      "required": false,
+      "hidden": true
+    },
+    {
+      "createdAt": "2021-08-23T01:20:31.300Z",
+      "updatedAt": "2021-08-23T01:20:31.300Z",
+      "key": "itemType",
+      "name": "类型",
+      "fieldType": {
+        "createdAt": "2021-08-23T00:51:54.018Z",
+        "updatedAt": "2021-08-23T00:51:54.018Z",
+        "key": "ItemType",
+        "name": "类型",
+        "type": "System",
+        "dataType": "string",
+        "disabled": false,
+        "component": "ItemType",
+        "defaultKey": "ItemType",
+        "description": "用于选择事项类型的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "HBZegUsQdF",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "objectId": "HYnEJHIDTU"
+    },
+    {
+      "createdAt": "2026-07-15T11:48:01.615Z",
+      "updatedAt": "2026-07-15T11:48:01.615Z",
+      "key": "CupidTestCaseIds",
+      "name": "关联测试用例",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:40:42.474Z",
+        "updatedAt": "2021-08-22T16:42:25.295Z",
+        "key": "Tag",
+        "name": "标签",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Tag",
+        "defaultKey": "Tag",
+        "description": "支持添加、多选",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000037",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "HZamRsMOrP",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.660Z",
+      "updatedAt": "2026-05-27T12:13:43.737Z",
+      "key": "Affiliated_project",
+      "name": "所属项目",
+      "property": {
+        "placeholder": "请选择项目"
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "dataSource": {
+        "__type": "Pointer",
+        "className": "DataSource",
+        "objectId": "o000000052"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "o000000053",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.659Z",
+      "updatedAt": "2025-01-06T08:01:30.659Z",
+      "key": "solution",
+      "data": {
+        "customData": [
+          {
+            "label": "已解决",
+            "value": "已解决"
+          },
+          {
+            "label": "重复缺陷",
+            "value": "重复缺陷"
+          },
+          {
+            "label": "设计如此",
+            "value": "设计如此"
+          },
+          {
+            "label": "无法复现",
+            "value": "无法复现"
+          },
+          {
+            "label": "外部原因",
+            "value": "外部原因"
+          },
+          {
+            "label": "不予解决",
+            "value": "不予解决"
+          },
+          {
+            "label": "延期处理",
+            "value": "延期处理"
+          },
+          {
+            "label": "转需求",
+            "value": "转需求"
+          }
+        ]
+      },
+      "name": "解决方案",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000054",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.670Z",
+      "updatedAt": "2025-01-06T08:01:30.670Z",
+      "key": "Probability_of_occurrence",
+      "data": {
+        "customData": [
+          {
+            "label": "必现",
+            "value": "必现"
+          },
+          {
+            "label": "经常",
+            "value": "经常"
+          },
+          {
+            "label": "偶尔",
+            "value": "偶尔"
+          },
+          {
+            "label": "只出现一次",
+            "value": "只出现一次"
+          }
+        ]
+      },
+      "name": "发生概率",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000055",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.662Z",
+      "updatedAt": "2026-02-26T09:26:14.148Z",
+      "key": "Discovery_mode",
+      "data": {
+        "customData": [
+          {
+            "label": "用例发现",
+            "value": "用例发现"
+          },
+          {
+            "label": "探索式测试",
+            "value": "探索式测试"
+          },
+          {
+            "label": "自动化测试",
+            "value": "自动化测试",
+            "deleted": false
+          }
+        ]
+      },
+      "name": "发现方式",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000027"
+      },
+      "objectId": "o000000056",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2026-07-15T11:46:55.378Z",
+      "updatedAt": "2026-07-15T11:47:00.696Z",
+      "key": "HasCupidTestPlan",
+      "name": "是否关联测试计划",
+      "property": {
+        "targetFieldKey": "CupidTestPlanIds"
+      },
+      "fieldType": {
+        "createdAt": "2026-07-15T09:00:24.854Z",
+        "updatedAt": "2026-07-15T09:00:24.854Z",
+        "key": "FieldPresence",
+        "name": "字段存在",
+        "type": "Custom",
+        "dataType": "boolean",
+        "disabled": false,
+        "property": {},
+        "component": "FieldPresence",
+        "defaultKey": "FieldPresence",
+        "description": "判断字段存不存在",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000040"
+        },
+        "objectId": "o000000050",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "o000000057",
+      "readonly": false,
+      "required": false,
+      "hidden": true
+    },
+    {
+      "createdAt": "2021-08-23T01:25:03.624Z",
+      "updatedAt": "2021-08-23T01:25:03.624Z",
+      "key": "status",
+      "name": "状态",
+      "fieldType": {
+        "createdAt": "2021-08-23T00:58:57.567Z",
+        "updatedAt": "2021-08-23T00:58:57.567Z",
+        "key": "Status",
+        "name": "状态",
+        "type": "System",
+        "dataType": "object",
+        "disabled": false,
+        "component": "Status",
+        "defaultKey": "Status",
+        "description": "用于流程状态显示",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000058",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "description": "状态",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "objectId": "o000000059"
+    },
+    {
+      "createdAt": "2025-03-24T11:42:27.511Z",
+      "updatedAt": "2025-03-24T11:42:27.511Z",
+      "key": "defectHandlers",
+      "name": "缺陷处理人",
+      "property": {
+        "mode": "multiple"
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:28.852Z",
+        "updatedAt": "2025-01-07T10:54:00.499Z",
+        "key": "User",
+        "name": "用户",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "User",
+        "defaultKey": "User",
+        "description": "支持选择一个或多个用户的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000022",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "objectId": "o000000060",
+      "readonly": false,
+      "required": false,
+      "hidden": true
+    },
+    {
+      "createdAt": "2021-11-25T23:27:21.796Z",
+      "updatedAt": "2024-12-23T08:54:12.936Z",
+      "key": "assignee",
+      "name": "负责人",
+      "readonly": false,
+      "fieldType": {
+        "createdAt": "2021-11-25T23:09:53.615Z",
+        "updatedAt": "2021-12-20T23:04:57.270Z",
+        "key": "Assignee",
+        "name": "负责人",
+        "type": "System",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Assignee",
+        "defaultKey": "Assignee",
+        "description": "负责人",
+        "objectId": "o000000061",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000047"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000010"
+      },
+      "objectId": "o000000062",
+      "required": false,
+      "hidden": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.670Z",
+      "updatedAt": "2025-01-06T08:01:30.670Z",
+      "key": "Upload_attachment",
+      "name": "上传附件",
+      "property": {
+        "limitSize": 10,
+        "addonAfter": "",
+        "userAddonAfter": ""
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:43:17.285Z",
+        "updatedAt": "2021-08-22T16:43:40.596Z",
+        "key": "File",
+        "name": "文件",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "File",
+        "defaultKey": "File",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000063",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000064",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-04-23T10:08:35.356Z",
+      "updatedAt": "2025-04-23T10:08:35.356Z",
+      "key": "ReopenNumber",
+      "name": "重开次数",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:38:09.965Z",
+        "updatedAt": "2025-01-07T10:54:00.499Z",
+        "key": "Number",
+        "name": "数值",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Number",
+        "defaultKey": "Number",
+        "description": "仅允许输入数值的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000026",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "o000000065",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2024-12-23T08:53:35.229Z",
+      "updatedAt": "2025-08-20T12:11:47.020Z",
+      "key": "sprint",
+      "name": "迭代",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2024-12-23T08:53:35.208Z",
+        "updatedAt": "2025-08-20T12:11:46.993Z",
+        "key": "Sprint",
+        "name": "迭代",
+        "type": "Custom",
+        "sourceAppKey": "scrum",
+        "dataType": "array",
+        "disabled": true,
+        "property": {},
+        "component": "Sprint",
+        "defaultKey": "Sprint",
+        "description": "所属迭代",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "loAEHLyaLF",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "所属迭代",
+      "locked": true,
+      "undeletable": true,
+      "sourceAppKey": "scrum",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000010"
+      },
+      "objectId": "o000000066",
+      "readonly": true,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.658Z",
+      "updatedAt": "2025-07-09T12:45:13.323Z",
+      "key": "Defect_source",
+      "data": {
+        "customData": [
+          {
+            "label": "新需求 Bug",
+            "value": "新需求 Bug"
+          },
+          {
+            "label": "新引入",
+            "value": "新引入"
+          },
+          {
+            "label": "历史遗留",
+            "value": "历史遗留"
+          },
+          {
+            "label": "线上反馈",
+            "value": "线上反馈"
+          },
+          {
+            "label": "IT运维平台推送",
+            "value": "IT运维平台推送"
+          }
+        ]
+      },
+      "name": "缺陷来源",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000034"
+      },
+      "objectId": "o000000067",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2026-07-15T11:47:46.278Z",
+      "updatedAt": "2026-07-15T11:47:46.278Z",
+      "key": "CupidTestPlanIds",
+      "name": "关联测试计划",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:40:42.474Z",
+        "updatedAt": "2021-08-22T16:42:25.295Z",
+        "key": "Tag",
+        "name": "标签",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Tag",
+        "defaultKey": "Tag",
+        "description": "支持添加、多选",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000037",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "o000000068",
+      "readonly": false,
+      "required": false,
+      "hidden": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.661Z",
+      "updatedAt": "2026-11-11T12:20:06.437Z",
+      "key": "Defect_type",
+      "data": {
+        "customData": [
+          {
+            "label": "功能问题",
+            "value": "功能问题"
+          },
+          {
+            "label": "性能问题",
+            "value": "性能问题"
+          },
+          {
+            "label": "安全问题",
+            "value": "安全问题"
+          },
+          {
+            "label": "数据问题",
+            "value": "数据问题"
+          },
+          {
+            "label": "部署问题",
+            "value": "部署问题"
+          },
+          {
+            "label": "需求问题",
+            "value": "需求问题"
+          },
+          {
+            "label": "UI界面问题",
+            "value": "UI界面问题"
+          },
+          {
+            "label": "兼容性问题",
+            "value": "兼容性问题"
+          },
+          {
+            "label": "易用性问题",
+            "value": "易用性问题"
+          },
+          {
+            "label": "badcase",
+            "value": "badcase",
+            "deleted": false
+          },
+          {
+            "label": "其他",
+            "value": "其他"
+          }
+        ]
+      },
+      "name": "缺陷类型",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:36:16.804Z",
+        "updatedAt": "2021-08-22T16:36:35.939Z",
+        "key": "Dropdown",
+        "name": "下拉选项",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "Dropdown",
+        "defaultKey": "Dropdown",
+        "description": "支持选择一个或多个选项的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "pgCBxAIJjG",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "o000000069",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    },
+    {
+      "createdAt": "2021-08-23T01:21:54.364Z",
+      "updatedAt": "2021-08-23T01:21:54.364Z",
+      "key": "name",
+      "name": "标题",
+      "fieldType": {
+        "createdAt": "2021-08-23T00:53:42.733Z",
+        "updatedAt": "2021-08-23T00:53:42.733Z",
+        "key": "Name",
+        "name": "事项标题",
+        "type": "System",
+        "dataType": "string",
+        "disabled": false,
+        "component": "Name",
+        "defaultKey": "Name",
+        "description": "用于输入事项标题的单行文本框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "objectId": "o000000070",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000019"
+      },
+      "objectId": "yDHCHRZuwA",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2026-06-30T12:03:39.744Z",
+      "updatedAt": "2026-06-30T12:03:39.744Z",
+      "key": "Completion_time",
+      "name": "完成用时",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2026-06-30T05:37:24.384Z",
+        "updatedAt": "2026-06-30T05:37:24.384Z",
+        "key": "EmployeeDailyWorkHour",
+        "name": "每日工时",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "property": {},
+        "component": "EmployeeDailyWorkHour",
+        "defaultKey": "EmployeeDailyWorkHour",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000040"
+        },
+        "objectId": "MRGBVkbhsv",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "o000000071",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.662Z",
+      "updatedAt": "2025-01-06T08:01:30.662Z",
+      "key": "Actual_start_time",
+      "name": "实际开始时间",
+      "property": {},
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:00.776Z",
+        "updatedAt": "2024-12-23T08:54:12.139Z",
+        "key": "Date",
+        "name": "日期",
+        "type": "Custom",
+        "dataType": "number",
+        "disabled": false,
+        "component": "Date",
+        "defaultKey": "Date",
+        "description": "仅允许输入或选择日期的输入框",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000019"
+        },
+        "updatedBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "cFdABEFcts",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "o000000072",
+      "readonly": false,
+      "required": false,
+      "hidden": false
+    },
+    {
+      "createdAt": "2025-03-24T11:42:45.020Z",
+      "updatedAt": "2025-03-24T11:42:45.020Z",
+      "key": "repairUser",
+      "name": "修复人",
+      "property": {
+        "mode": "multiple"
+      },
+      "fieldType": {
+        "createdAt": "2021-08-22T16:39:28.852Z",
+        "updatedAt": "2025-01-07T10:54:00.499Z",
+        "key": "User",
+        "name": "用户",
+        "type": "Custom",
+        "dataType": "array",
+        "disabled": false,
+        "component": "User",
+        "defaultKey": "User",
+        "description": "支持选择一个或多个用户的下拉列表",
+        "createdBy": {
+          "__type": "Pointer",
+          "className": "_User",
+          "objectId": "o000000010"
+        },
+        "objectId": "o000000022",
+        "__type": "Object",
+        "className": "FieldType"
+      },
+      "validation": {},
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000023"
+      },
+      "objectId": "o000000073",
+      "readonly": false,
+      "required": true,
+      "hidden": false
+    }
+  ]
+}

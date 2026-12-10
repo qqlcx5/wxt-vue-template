@@ -1,0 +1,218 @@
+{
+  "_note": "GET /api/team/parse/api/workflows?workspaceKey=application-148；status.type 只有 Start / InProgress / Finished 三种，判断「是否已关闭」看 type === \"Finished\"",
+  "count": 23,
+  "workflowNames": [
+    "功能需求-工作流-20260310副本",
+    "产品需求工作流-20260310-副本",
+    "项目风险问题-工作流",
+    "功能需求-工作流-0723备份",
+    "空间信息变更-工作流-BPM",
+    "空间申请-工作流-BPM",
+    "产品需求工作流",
+    "评审类事务-工作流",
+    "业务需求-工作流",
+    "系统默认工作流_导入",
+    "功能需求-工作流",
+    "业务意向-工作流",
+    "任务-工作流",
+    "空间申请-工作流-废弃",
+    "安全测试-工作流",
+    "缺陷-工作流",
+    "漏洞-工作流",
+    "提测单-工作流",
+    "部署工单申请-工作流",
+    "安全提测单-工作流",
+    "日常事务-工作流",
+    "工时工作流",
+    "系统默认工作流"
+  ],
+  "defectWorkflow": {
+    "name": "缺陷-工作流",
+    "step": 7,
+    "initial": {
+      "__type": "Pointer",
+      "className": "Status",
+      "objectId": "o000000177"
+    },
+    "isDefault": false,
+    "releaseStatus": true,
+    "usageScheme": [
+      {
+        "id": "ReytQeVebS",
+        "name": "产品空间工作流方案"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start_node",
+        "key": "Start",
+        "name": "Start",
+        "type": "Start",
+        "statusId": "start_node"
+      },
+      {
+        "id": "o000000178",
+        "key": "InProgress",
+        "name": "处理中",
+        "type": "Task",
+        "statusId": "o000000178"
+      },
+      {
+        "id": "o000000003",
+        "key": "InProgress",
+        "name": "已处理",
+        "type": "Task",
+        "statusId": "o000000003"
+      },
+      {
+        "id": "o000000176",
+        "key": "Finished",
+        "name": "已关闭",
+        "type": "Task",
+        "statusId": "o000000176"
+      },
+      {
+        "id": "o000000179",
+        "key": "InProgress",
+        "name": "重打开",
+        "type": "Task",
+        "statusId": "o000000179"
+      },
+      {
+        "id": "o000000177",
+        "key": "Start",
+        "name": "待处理",
+        "type": "Task",
+        "statusId": "o000000177"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "09e601aa-dd43-4487-8b4d-3feb663c005f",
+        "name": "新建",
+        "sourceId": "start_node",
+        "targetId": "o000000177",
+        "source": {
+          "id": "start_node",
+          "key": "start_node",
+          "name": "Start",
+          "anchor": "Bottom"
+        },
+        "target": {
+          "id": "o000000177",
+          "key": "o000000177",
+          "name": "待处理",
+          "anchor": "Top"
+        }
+      },
+      {
+        "id": "78bc7953-7559-446f-af3e-4c419b32d495",
+        "name": "处理完成",
+        "sourceId": "o000000178",
+        "targetId": "o000000003",
+        "source": {
+          "id": "o000000178",
+          "key": "o000000178",
+          "name": "处理中",
+          "anchor": "Right"
+        },
+        "target": {
+          "id": "o000000003",
+          "key": "o000000003",
+          "name": "已处理",
+          "anchor": "Left"
+        }
+      },
+      {
+        "id": "bcecf198-43ce-4ac7-9c64-af8d4aec5be8",
+        "name": "通过",
+        "sourceId": "o000000003",
+        "targetId": "o000000176",
+        "source": {
+          "id": "o000000003",
+          "key": "o000000003",
+          "name": "已处理",
+          "anchor": "Right"
+        },
+        "target": {
+          "id": "o000000176",
+          "key": "o000000176",
+          "name": "已关闭",
+          "anchor": "Left"
+        }
+      },
+      {
+        "id": "d3cc4ea9-5ce0-4e61-be46-6bb7375be84d",
+        "name": "重新打开",
+        "sourceId": "o000000003",
+        "targetId": "o000000179",
+        "source": {
+          "id": "o000000003",
+          "key": "o000000003",
+          "name": "已处理",
+          "anchor": "Bottom"
+        },
+        "target": {
+          "id": "o000000179",
+          "key": "o000000179",
+          "name": "重打开",
+          "anchor": "Top"
+        }
+      },
+      {
+        "id": "6940fa99-946d-4902-bc1c-2ae56afbc552",
+        "name": "重开",
+        "sourceId": "o000000176",
+        "targetId": "o000000179",
+        "source": {
+          "id": "o000000176",
+          "key": "o000000176",
+          "name": "已关闭",
+          "anchor": "Bottom"
+        },
+        "target": {
+          "id": "o000000179",
+          "key": "o000000179",
+          "name": "重打开",
+          "anchor": "Right"
+        }
+      },
+      {
+        "id": "0dfe7c3a-676f-4635-87de-f46ca1467509",
+        "name": "重新处理",
+        "sourceId": "o000000179",
+        "targetId": "o000000178",
+        "source": {
+          "id": "o000000179",
+          "key": "o000000179",
+          "name": "重打开",
+          "anchor": "Left"
+        },
+        "target": {
+          "id": "o000000178",
+          "key": "o000000178",
+          "name": "处理中",
+          "anchor": "Bottom"
+        }
+      },
+      {
+        "id": "827445f4-1267-4856-89ec-f6c6ec842ae6",
+        "name": "进入处理",
+        "sourceId": "o000000177",
+        "targetId": "o000000178",
+        "source": {
+          "id": "o000000177",
+          "key": "o000000177",
+          "name": "待处理",
+          "anchor": "Right"
+        },
+        "target": {
+          "id": "o000000178",
+          "key": "o000000178",
+          "name": "处理中",
+          "anchor": "Left"
+        }
+      }
+    ]
+  }
+}

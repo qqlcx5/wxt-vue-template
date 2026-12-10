@@ -1,0 +1,602 @@
+{
+  "_note": "Parse 原始类查询：必须用 Content-Type: text/plain + 小写 x-parse-session-token 头，body 里带 _method/_ApplicationId/_SessionToken；类不存在时 400 code 119",
+  "headers": {
+    "Content-Type": "text/plain",
+    "x-parse-session-token": "<sessionToken>"
+  },
+  "user_by_username": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/classes/_User",
+      "body": {
+        "where": {
+          "username": "<工号>"
+        },
+        "keys": "username,nickname,email,objectId,enabled,deleted",
+        "limit": 1,
+        "_method": "GET",
+        "_ApplicationId": "ANTA",
+        "_SessionToken": "<sessionToken>"
+      }
+    },
+    "response": {
+      "results": [
+        {
+          "username": "W90000002",
+          "nickname": "示例用户2",
+          "email": "user2@example.com",
+          "enabled": true,
+          "deleted": false,
+          "createdAt": "2025-05-20T01:31:26.085Z",
+          "updatedAt": "2026-11-22T19:00:02.946Z",
+          "role": {
+            "createdAt": "2021-11-08T01:12:32.585Z",
+            "updatedAt": "2026-12-09T17:15:29.280Z",
+            "name": "member",
+            "tag": "成员",
+            "isRoot": true,
+            "isSystem": true,
+            "users": {
+              "__type": "Relation",
+              "className": "_User"
+            },
+            "roles": {
+              "__type": "Relation",
+              "className": "_Role"
+            },
+            "groups": {
+              "__type": "Relation",
+              "className": "Group"
+            },
+            "ACL": {
+              "*": {
+                "read": true,
+                "write": true
+              }
+            },
+            "objectId": "o000000017"
+          },
+          "objectId": "o000000006"
+        }
+      ]
+    }
+  },
+  "item_by_objectId": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/classes/Item",
+      "body": {
+        "where": {
+          "objectId": "<objectId>"
+        },
+        "limit": 1,
+        "_method": "GET",
+        "_ApplicationId": "ANTA",
+        "_SessionToken": "<sessionToken>"
+      }
+    },
+    "response": {
+      "results": [
+        {
+          "createdAt": "2026-12-09T10:47:31.083Z",
+          "updatedAt": "2026-12-10T09:56:54.607Z",
+          "key": "application-148-9001",
+          "name": "【示例】事项标题 application-148-9001",
+          "status": {
+            "__type": "Pointer",
+            "className": "Status",
+            "objectId": "o000000003"
+          },
+          "values": {
+            "PlanTime": 1,
+            "assignee": [
+              {
+                "label": "示例用户1(W90000001)",
+                "value": "o000000005",
+                "deleted": false,
+                "enabled": true,
+                "nickname": "示例用户1",
+                "username": "W90000001"
+              }
+            ],
+            "priority": "ca8c3e43-3e7b-444d-8940-d0967d944921",
+            "solution": [
+              "已解决"
+            ],
+            "Test_phase": [
+              "回归测试"
+            ],
+            "repairUser": [
+              {
+                "label": "示例用户2(W90000002)",
+                "value": "o000000006",
+                "deleted": false,
+                "enabled": true,
+                "nickname": "示例用户2",
+                "username": "W90000002",
+                "oneUserId": 1505
+              }
+            ],
+            "Defect_type": [
+              "数据问题"
+            ],
+            "ItemHandler": {
+              "users": [
+                {
+                  "label": "示例用户2(W90000002)",
+                  "value": "o000000006",
+                  "deleted": false,
+                  "enabled": true,
+                  "nickname": "示例用户2",
+                  "username": "W90000002",
+                  "oneUserId": 1505
+                },
+                {
+                  "key": "automation",
+                  "label": "automation",
+                  "value": "o000000009"
+                },
+                {
+                  "key": "webtrigger",
+                  "label": "webtrigger",
+                  "value": "o000000010"
+                }
+              ],
+              "groups": [],
+              "workspaceRoles": []
+            },
+            "environment": [
+              "SIT"
+            ],
+            "belongSystem": [
+              "SYSID0233"
+            ],
+            "inProgressAt": 1796896607112,
+            "r_scrum_rank": "0|hzzzzy:zzzzxx1d",
+            "verifierUser": [
+              {
+                "label": "示例用户2(W90000002)",
+                "value": "o000000006",
+                "deleted": false,
+                "enabled": true,
+                "nickname": "示例用户2",
+                "username": "W90000002",
+                "oneUserId": 1505
+              }
+            ],
+            "CustomVersion": [
+              "o000000004"
+            ],
+            "Defect_source": [
+              "新需求 Bug"
+            ],
+            "PlanStartTime": 1796745600000,
+            "Discovery_mode": [
+              "用例发现"
+            ],
+            "Orderofeverity": [
+              "一般"
+            ],
+            "PlanFinishTime": 1796832000000,
+            "Actual_end_time": 1796832000000,
+            "Completion_time": 1,
+            "Actual_start_time": 1796832000000,
+            "Upload_attachment": [
+              {
+                "uid": "d93aa355-00d6-460f-a3f6-96a78e85276d",
+                "url": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+                "href": "https://aitop.anta.com/parse/files/ANTA/example-attachment",
+                "name": "配置表第2页-170845残留行.png",
+                "status": "done",
+                "linkProps": {
+                  "download": "配置表第2页-170845残留行.png"
+                }
+              }
+            ],
+            "Affiliated_project": [
+              "application-148"
+            ],
+            "Probability_of_occurrence": [
+              "必现"
+            ]
+          },
+          "itemType": {
+            "__type": "Pointer",
+            "className": "ItemType",
+            "objectId": "Sfuhy6Y4lT"
+          },
+          "ancestors": [],
+          "workspace": {
+            "createdAt": "2025-04-20T03:00:06.833Z",
+            "updatedAt": "2026-11-30T09:48:41.056Z",
+            "key": "application-148",
+            "lead": {
+              "__type": "Pointer",
+              "className": "_User",
+              "objectId": "o000000012"
+            },
+            "name": "质量管理系统迭代项目",
+            "icon": "/project/icons/ProductIcon.svg",
+            "itemTypeScheme": {
+              "__type": "Pointer",
+              "className": "ItemTypeScheme",
+              "objectId": "o000000013"
+            },
+            "itemTypeScreenScheme": {
+              "__type": "Pointer",
+              "className": "ItemTypeScreenScheme",
+              "objectId": "o000000014"
+            },
+            "workflowScheme": {
+              "__type": "Pointer",
+              "className": "WorkflowScheme",
+              "objectId": "ReytQeVebS"
+            },
+            "workspaceTemplate": {
+              "__type": "Pointer",
+              "className": "WorkspaceTemplate",
+              "objectId": "bACazfJypG"
+            },
+            "permissionScheme": {
+              "__type": "Pointer",
+              "className": "PermissionScheme",
+              "objectId": "o000000015"
+            },
+            "notificationScheme": {
+              "__type": "Pointer",
+              "className": "NotificationScheme",
+              "objectId": "o000000016"
+            },
+            "tags": [],
+            "createdBy": {
+              "__type": "Pointer",
+              "className": "_User",
+              "objectId": "o000000012"
+            },
+            "updatedBy": {
+              "__type": "Pointer",
+              "className": "_User",
+              "objectId": "o000000010"
+            },
+            "ACL": {
+              "d8f918a4aa": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:gCYxlmxyka": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:OMJF4rdAZu": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:10e0db5e4b": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:e8976aab52": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:aa6e02c990": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:b2374f342b": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:ef4c628eba": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:3295c76acb": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:4997cdb469": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:fe57c2e008": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:a96d3c8bd1": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:795c442636": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:8f00665ce8": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:3015b3edc9": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:0d928d4bf8": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:35b90b4568": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:3223efbc24": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:8597834fa8": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:4a3365a46c": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:e2d7fbdea1": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:c859d284dc": {
+                "read": true
+              },
+              "group:6ffaa6bb0b": {
+                "read": true
+              },
+              "2035300f18": {
+                "read": true
+              },
+              "a01de013b9": {
+                "read": true
+              },
+              "f0561080d1": {
+                "read": true
+              },
+              "d301b44265": {
+                "read": true
+              },
+              "d806d7ffda": {
+                "read": true
+              },
+              "fb60d411a5": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:fe25b4b871": {
+                "read": true
+              },
+              "a7a98f75b9": {
+                "read": true
+              },
+              "a9e41bfec0": {
+                "read": true
+              },
+              "2317b5f925": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:c409ec990f": {
+                "read": true
+              },
+              "group:5f93f98352": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:f0561080d1": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:600c3540f6": {
+                "read": true
+              },
+              "8dc8b4be86": {
+                "read": true
+              },
+              "e9ba40e2c5": {
+                "read": true
+              },
+              "9e5f8b3e97": {
+                "read": true
+              },
+              "89242e60eb": {
+                "read": true
+              },
+              "7bd197eacd": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:1f0806eae3": {
+                "read": true
+              },
+              "group:6fb5b46480": {
+                "read": true
+              },
+              "4d9ee44e45": {
+                "read": true
+              },
+              "9d56260243": {
+                "read": true
+              },
+              "f3af73ae04": {
+                "read": true
+              },
+              "group:c0879c71b5": {
+                "read": true
+              },
+              "f24d240521": {
+                "read": true
+              },
+              "8053ae6dc5": {
+                "read": true
+              },
+              "7e9ba5f5bb": {
+                "read": true
+              },
+              "86f79f5995": {
+                "read": true
+              },
+              "4374c8919d": {
+                "read": true
+              },
+              "2e47d2c26c": {
+                "read": true
+              },
+              "d813fd1843": {
+                "read": true
+              },
+              "group:dee729311e": {
+                "read": true
+              },
+              "1e5352d03c": {
+                "read": true
+              },
+              "f3d5d92f4f": {
+                "read": true
+              },
+              "72ff3444c7": {
+                "read": true
+              },
+              "28f1972187": {
+                "read": true
+              },
+              "2b9b49b288": {
+                "read": true
+              },
+              "fe750a47e7": {
+                "read": true
+              },
+              "1c670ae7c3": {
+                "read": true
+              },
+              "1336092c05": {
+                "read": true
+              },
+              "workspaceRole:w5dajPUSF3:6cd0923353": {
+                "read": true
+              },
+              "*": {
+                "write": true
+              }
+            },
+            "objectId": "o000000001",
+            "__type": "Object",
+            "className": "Workspace"
+          },
+          "version": 90,
+          "createdBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "o000000005"
+          },
+          "updatedBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "o000000006"
+          },
+          "ACL": {
+            "itemRole:DPxIDVCO5F": {
+              "read": true
+            },
+            "2b9b49b288": {
+              "read": true
+            },
+            "d806d7ffda": {
+              "read": true
+            },
+            "*": {
+              "write": true
+            }
+          },
+          "objectId": "o000000002"
+        }
+      ]
+    }
+  },
+  "status_list": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/classes/Status",
+      "body": {
+        "where": {},
+        "limit": 5,
+        "_method": "GET",
+        "_ApplicationId": "ANTA",
+        "_SessionToken": "<sessionToken>"
+      }
+    },
+    "response": {
+      "results": [
+        {
+          "createdAt": "2021-09-17T18:50:33.193Z",
+          "updatedAt": "2021-09-17T18:50:33.308Z",
+          "name": "新建",
+          "type": "Start",
+          "isDefault": true,
+          "description": "默认状态-新建",
+          "objectId": "o000000183"
+        },
+        {
+          "createdAt": "2021-09-17T18:50:33.194Z",
+          "updatedAt": "2021-09-17T18:50:33.329Z",
+          "name": "已解决",
+          "type": "Finished",
+          "isDefault": true,
+          "description": "默认状态-已解决",
+          "objectId": "o000000184"
+        },
+        {
+          "createdAt": "2021-09-17T18:50:33.196Z",
+          "updatedAt": "2021-09-17T18:50:33.328Z",
+          "name": "已关闭",
+          "type": "Finished",
+          "isDefault": true,
+          "description": "默认状态-已关闭",
+          "objectId": "o000000176"
+        },
+        {
+          "createdAt": "2021-09-17T18:50:33.194Z",
+          "updatedAt": "2021-09-17T18:50:33.331Z",
+          "name": "进行中",
+          "type": "InProgress",
+          "isDefault": true,
+          "description": "默认状态-进行中",
+          "objectId": "o000000185"
+        },
+        {
+          "createdAt": "2024-12-23T08:54:08.431Z",
+          "updatedAt": "2024-12-23T08:54:08.431Z",
+          "name": "【工时】审核中",
+          "type": "InProgress",
+          "isDefault": false,
+          "description": "状态-【工时】审核中",
+          "createdBy": {
+            "__type": "Pointer",
+            "className": "_User",
+            "objectId": "o000000010"
+          },
+          "objectId": "o000000186"
+        }
+      ]
+    }
+  },
+  "sprint_active": {
+    "_note": "本空间当前没有进行中的迭代，所以 results 为空",
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/classes/Sprint",
+      "body": {
+        "where": {
+          "activated": true,
+          "completed": false,
+          "workspace": "<workspaceObjectId>"
+        },
+        "limit": 3,
+        "order": "-startDate",
+        "_method": "GET",
+        "_ApplicationId": "ANTA",
+        "_SessionToken": "<sessionToken>"
+      }
+    },
+    "response": {
+      "results": []
+    }
+  },
+  "non_existent_class": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/classes/ManHour",
+      "body": {
+        "where": {},
+        "limit": 1,
+        "_method": "GET",
+        "_ApplicationId": "ANTA",
+        "_SessionToken": "<sessionToken>"
+      }
+    },
+    "response": {
+      "code": 119,
+      "error": "This user is not allowed to access non-existent class: ManHour",
+      "trace": "c09bdde1ee29c32df53ad7fe61795309"
+    }
+  }
+}

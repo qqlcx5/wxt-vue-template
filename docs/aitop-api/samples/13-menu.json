@@ -1,0 +1,201 @@
+{
+  "_note": "GET /api/project/parse/api/menu/{workspaceKey}/workspacePage；type=INSYSTEM 时 url 是站内相对路径",
+  "response": [
+    {
+      "title": "全部事项",
+      "key": "proxima-08ec7614-0e33-460c-9b58-c3e8b3390fa3",
+      "boardkey": "08ec7614-0e33-460c-9b58-c3e8b3390fa3",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/08ec7614-0e33-460c-9b58-c3e8b3390fa3?component=Hierarchy&view=7OH2TdmRoj",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "日常事务",
+      "key": "proxima-2446522c-321e-4a18-b0dc-4e5e7489ef59",
+      "boardkey": "2446522c-321e-4a18-b0dc-4e5e7489ef59",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/2446522c-321e-4a18-b0dc-4e5e7489ef59?component=Default&view=Qi8TgI3EWa",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "业务需求管理",
+      "key": "proxima-2500545c-0300-432f-a371-757c9fde181b",
+      "boardkey": "2500545c-0300-432f-a371-757c9fde181b",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/2500545c-0300-432f-a371-757c9fde181b?component=Default&view=NcYsNLG9VM",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "风险问题",
+      "key": "proxima-project_risk_issue1758111214859",
+      "boardkey": "project_risk_issue1758111214859",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/project_risk_issue1758111214859?component=Default&view=p9GJhCXl8I",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "产品需求管理",
+      "key": "proxima-7f97b06a-7d83-4eff-949e-8444cf50a025",
+      "boardkey": "7f97b06a-7d83-4eff-949e-8444cf50a025",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/7f97b06a-7d83-4eff-949e-8444cf50a025?component=Hierarchy&view=sW68AjEqmG",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "提测单管理",
+      "key": "proxima-cb606a76-a1ef-4f5c-ab06-e5fa2d66c1bb",
+      "boardkey": "cb606a76-a1ef-4f5c-ab06-e5fa2d66c1bb",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/cb606a76-a1ef-4f5c-ab06-e5fa2d66c1bb?component=Default&view=ejZHhuAEgn",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "部署工单申请",
+      "key": "proxima-27a84ffd-da6a-44ae-95f7-bfa6abd1cfa2",
+      "boardkey": "27a84ffd-da6a-44ae-95f7-bfa6abd1cfa2",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/27a84ffd-da6a-44ae-95f7-bfa6abd1cfa2?component=Default&view=nxpiqDY8PM",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "缺陷管理",
+      "key": "proxima-9dc3a2c1-3f0a-4d92-be2d-482e07441a76",
+      "boardkey": "9dc3a2c1-3f0a-4d92-be2d-482e07441a76",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/9dc3a2c1-3f0a-4d92-be2d-482e07441a76?component=Default&view=d89og5R7Dz",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "安全管理",
+      "key": "proxima-e9f8fc2b-1b9c-4a7c-840f-6852141158aa",
+      "boardkey": "e9f8fc2b-1b9c-4a7c-840f-6852141158aa",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/boards/e9f8fc2b-1b9c-4a7c-840f-6852141158aa?component=Hierarchy&view=hiD7pG193z",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/item-move(.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "版本",
+      "key": "proxima-version",
+      "boardkey": "version",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/component/version",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/component/version(/.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "报表统计",
+      "key": "proxima-team_insight_charts_base_team_insight_charts_base_workspace",
+      "boardkey": "team_insight_charts_base_team_insight_charts_base_workspace",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/plugin/team_insight_charts_base_team_insight_charts_base_workspace",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/plugin/team_insight_charts_base_team_insight_charts_base_workspace(/.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "迭代规划",
+      "key": "proxima-scrum_sprintPage",
+      "boardkey": "scrum_sprintPage",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/plugin/scrum_sprintPage",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/plugin/scrum_sprintPage(/.*)?"
+      ],
+      "iframeUrl": null,
+      "children": null
+    },
+    {
+      "title": "迭代任务板",
+      "key": "proxima-scrum_board",
+      "boardkey": "scrum_board",
+      "icon": "iconNavi-icafeplan",
+      "url": "/ANTA/application-148/proxima/plugin/scrum_board",
+      "type": "INSYSTEM",
+      "openWindow": "0",
+      "rule": [
+        "/:company/:project/proxima/all/boards(.*)?",
+        "/:company/:project/proxima/plugin/scrum_board(/.*)?",
+        "/:company/:project/proxima/sprint-board"
+      ],
+      "iframeUrl": null,
+      "children": null
+    }
+  ]
+}

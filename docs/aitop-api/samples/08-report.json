@@ -1,0 +1,605 @@
+{
+  "_note": "报表聚合接口：group 维度 + value 度量（compute: count | sum）。orderBy 只能排 value 的 key，排 group 的 key 会 400「无效的排序字段」",
+  "bar_count_by_assignee": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/api/report/basic-bar-chart/search",
+      "body": {
+        "iqlContext": {
+          "uid": "",
+          "displayContext": ""
+        },
+        "group": [
+          {
+            "key": "assignee",
+            "name": "负责人",
+            "fieldType": "Assignee"
+          }
+        ],
+        "value": [
+          {
+            "key": "count",
+            "name": "事项数",
+            "compute": "count",
+            "fieldType": "count"
+          }
+        ],
+        "iql": "所属空间 = '质量管理系统迭代项目'",
+        "options": {
+          "endAt": "",
+          "sprint": "",
+          "startAt": ""
+        },
+        "timezone": "+0800",
+        "snapshotId": "",
+        "chartId": "",
+        "refererInfo": {
+          "workspaceKey": "application-148"
+        },
+        "orderBy": {
+          "key": "count",
+          "type": "asc"
+        }
+      }
+    },
+    "response": {
+      "payload": {
+        "xAxis": [
+          "示例用户4(W90000012)",
+          "示例用户5(W90000013)",
+          "示例用户6(W90000014)",
+          "示例用户7(W90000015)",
+          "示例用户8(W90000016)",
+          "示例用户9(W90000017)",
+          "示例用户10(W90000018)",
+          "示例用户11(W90000019)",
+          "示例用户12(W90000020)",
+          "示例用户2(W90000002)",
+          "示例用户13(W90000021)",
+          "示例用户14(W90000022)",
+          "示例用户15(W90000023)",
+          "示例用户1(W90000001)",
+          "示例用户16(W90000024)",
+          "空值"
+        ],
+        "value": [
+          {
+            "name": "事项数",
+            "type": "bar",
+            "data": [
+              1,
+              9,
+              12,
+              13,
+              14,
+              20,
+              26,
+              88,
+              124,
+              144,
+              219,
+              230,
+              266,
+              278,
+              368,
+              1
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          "o000000163",
+          "o000000164",
+          "o000000165",
+          "o000000166",
+          "o000000167",
+          "o000000168",
+          "o000000169",
+          "o000000170",
+          "o000000171",
+          "o000000006",
+          "o000000172",
+          "o000000173",
+          "o000000174",
+          "o000000005",
+          "o000000175"
+        ]
+      }
+    }
+  },
+  "bar_multi_value_by_status": {
+    "_note": "value 可传多个度量，返回多条 series；sum 支持 Number 与 EmployeeDailyWorkHour（完成用时）",
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/api/report/basic-bar-chart/search",
+      "body": {
+        "iqlContext": {
+          "uid": "",
+          "displayContext": ""
+        },
+        "group": [
+          {
+            "key": "status",
+            "name": "状态",
+            "fieldType": "Status"
+          }
+        ],
+        "value": [
+          {
+            "key": "count",
+            "name": "事项数",
+            "compute": "count",
+            "fieldType": "count"
+          },
+          {
+            "key": "PlanTime",
+            "name": "计划用时",
+            "compute": "sum",
+            "fieldType": "Number"
+          },
+          {
+            "key": "Completion_time",
+            "name": "完成用时",
+            "compute": "sum",
+            "fieldType": "EmployeeDailyWorkHour"
+          }
+        ],
+        "iql": "('修复人' in [\"<工号>\"]) and (所属空间 = '质量管理系统迭代项目')",
+        "options": {
+          "endAt": "",
+          "sprint": "",
+          "startAt": ""
+        },
+        "timezone": "+0800",
+        "snapshotId": "",
+        "chartId": "",
+        "refererInfo": {
+          "workspaceKey": "application-148"
+        },
+        "orderBy": {
+          "key": "count",
+          "type": "desc"
+        }
+      }
+    },
+    "response": {
+      "payload": {
+        "xAxis": [
+          "已关闭",
+          "已处理"
+        ],
+        "value": [
+          {
+            "name": "事项数",
+            "type": "bar",
+            "data": [
+              208,
+              91
+            ]
+          },
+          {
+            "name": "计划用时",
+            "type": "bar",
+            "data": [
+              13,
+              129
+            ]
+          },
+          {
+            "name": "完成用时",
+            "type": "bar",
+            "data": [
+              12,
+              106.5
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          "o000000176",
+          "o000000003"
+        ]
+      }
+    }
+  },
+  "bar_sum_planTime_by_repairUser": {
+    "response": {
+      "payload": {
+        "xAxis": [
+          "示例用户2(W90000002)"
+        ],
+        "value": [
+          {
+            "name": "计划用时",
+            "type": "bar",
+            "data": [
+              142
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          "o000000006"
+        ]
+      }
+    }
+  },
+  "bar_sum_completion_by_repairUser": {
+    "response": {
+      "payload": {
+        "xAxis": [
+          "示例用户2(W90000002)"
+        ],
+        "value": [
+          {
+            "name": "完成用时",
+            "type": "bar",
+            "data": [
+              118.5
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          "o000000006"
+        ]
+      }
+    }
+  },
+  "pie_count_by_itemType": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/api/report/basic-pie-chart/search",
+      "body": {
+        "iqlContext": {
+          "uid": "REdil0rLZc"
+        },
+        "group": [
+          {
+            "key": "itemType",
+            "fieldType": "ItemType"
+          }
+        ],
+        "value": [
+          {
+            "key": "count",
+            "compute": "count",
+            "fieldType": "count"
+          }
+        ],
+        "iql": "所属空间 = '质量管理系统迭代项目'",
+        "options": {
+          "endAt": "",
+          "sprint": "",
+          "startAt": ""
+        },
+        "timezone": "+0800",
+        "snapshotId": "",
+        "chartId": "REdil0rLZc",
+        "refererInfo": {
+          "workspaceKey": "application-148"
+        }
+      }
+    },
+    "response": {
+      "payload": {
+        "type": [
+          "缺陷",
+          "任务",
+          "日常事务",
+          "产品需求",
+          "功能需求",
+          "评审类事务",
+          "提测单",
+          "业务需求",
+          "部署工单申请"
+        ],
+        "value": [
+          {
+            "name": "缺陷",
+            "value": 689,
+            "key": "Sfuhy6Y4lT"
+          },
+          {
+            "name": "任务",
+            "value": 659,
+            "key": "GLJUMrW7OW"
+          },
+          {
+            "name": "日常事务",
+            "value": 324,
+            "key": "32tPb9lpFL"
+          },
+          {
+            "name": "产品需求",
+            "value": 57,
+            "key": "sIbiAYFbBk"
+          },
+          {
+            "name": "功能需求",
+            "value": 40,
+            "key": "3jrlAALbsq"
+          },
+          {
+            "name": "评审类事务",
+            "value": 22,
+            "key": "Gr5ipt7jQB"
+          },
+          {
+            "name": "提测单",
+            "value": 11,
+            "key": "kbWvxLGJ2R"
+          },
+          {
+            "name": "业务需求",
+            "value": 7,
+            "key": "6aGPZG22SE"
+          },
+          {
+            "name": "部署工单申请",
+            "value": 3,
+            "key": "ov4B6i3aqB"
+          }
+        ]
+      }
+    }
+  },
+  "table_status_x_itemType": {
+    "request": {
+      "method": "POST",
+      "url": "https://aitop.anta.com/api/team/parse/api/report/basic-table-chart/search",
+      "body": {
+        "cluster": [
+          {
+            "key": "status",
+            "name": "状态",
+            "fieldType": "Status"
+          }
+        ],
+        "group": [
+          {
+            "key": "itemType",
+            "name": "类型",
+            "fieldType": "ItemType"
+          }
+        ],
+        "value": [
+          {
+            "key": "count",
+            "name": "事项数",
+            "compute": "count",
+            "fieldType": "count"
+          }
+        ],
+        "total": {},
+        "iql": "(所属空间 = '质量管理系统迭代项目') order by  创建时间 desc",
+        "formulas": [],
+        "iqlContext": {},
+        "sortFields": {},
+        "timezone": "+0800"
+      }
+    },
+    "response": {
+      "payload": {
+        "cluster": [
+          [
+            "已关闭",
+            "已处理",
+            "处理中",
+            "待处理",
+            "重打开",
+            "已完成",
+            "待开始",
+            "进行中",
+            "待分析",
+            "已评审",
+            "关闭",
+            "开发中",
+            {
+              "__truncated": "原数组 17 项，示例保留前 12 项"
+            }
+          ]
+        ],
+        "data": [
+          [
+            {
+              "name": "缺陷",
+              "已关闭": {
+                "count": 350
+              },
+              "已处理": {
+                "count": 222
+              },
+              "处理中": {
+                "count": 85
+              },
+              "待处理": {
+                "count": 26
+              },
+              "重打开": {
+                "count": 6
+              }
+            },
+            {
+              "name": "任务",
+              "已完成": {
+                "count": 405
+              },
+              "待开始": {
+                "count": 242
+              },
+              "进行中": {
+                "count": 12
+              }
+            },
+            {
+              "name": "日常事务",
+              "已完成": {
+                "count": 283
+              },
+              "待开始": {
+                "count": 39
+              },
+              "进行中": {
+                "count": 2
+              }
+            },
+            {
+              "name": "产品需求",
+              "待分析": {
+                "count": 43
+              },
+              "已评审": {
+                "count": 7
+              },
+              "关闭": {
+                "count": 3
+              },
+              "已完成": {
+                "count": 3
+              },
+              "开发中": {
+                "count": 1
+              }
+            },
+            {
+              "name": "功能需求",
+              "已完成": {
+                "count": 31
+              },
+              "待开始": {
+                "count": 8
+              },
+              "进行中": {
+                "count": 1
+              }
+            },
+            {
+              "name": "评审类事务",
+              "已完成": {
+                "count": 20
+              },
+              "会签中": {
+                "count": 1
+              },
+              "待开始": {
+                "count": 1
+              }
+            },
+            {
+              "name": "提测单",
+              "通过": {
+                "count": 6
+              },
+              "待审批": {
+                "count": 5
+              }
+            },
+            {
+              "name": "业务需求",
+              "已完成": {
+                "count": 4
+              },
+              "待分析": {
+                "count": 2
+              },
+              "分析中": {
+                "count": 1
+              }
+            },
+            {
+              "name": "部署工单申请",
+              "验证通过": {
+                "count": 3
+              }
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "date_group_count": {
+    "_note": "日期维度分组可用，但返回「最小日期~最大日期」的稠密日序列（大量 0），要自己裁剪；options.startAt/endAt 不生效（实测传了也一样返回全区间），范围只能写进 iql",
+    "response": {
+      "payload": {
+        "xAxis": [
+          "2025-06-18",
+          "2025-06-19",
+          "2025-06-20",
+          "2025-06-21",
+          "2025-06-22",
+          "2025-06-23",
+          "2025-06-24",
+          "2025-06-25"
+        ],
+        "value": [
+          {
+            "name": "事项数",
+            "type": "bar",
+            "data": [
+              1,
+              0,
+              7,
+              0,
+              0,
+              15,
+              0,
+              8
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          1750176000000,
+          1750262400000,
+          1750348800000,
+          1750435200000,
+          1750521600000,
+          1750608000000,
+          1750694400000,
+          1750780800000
+        ],
+        "__truncated": "原 xAxis 541 项，示例保留前 8 项"
+      }
+    }
+  },
+  "date_group_sum_completion": {
+    "_note": "日期维度 + 完成用时 sum 全部返回 0 —— 不要用它算每日工时，每日工时只能走 05-man-hours.json 的按事项明细",
+    "response": {
+      "payload": {
+        "xAxis": [
+          "2025-06-18",
+          "2025-06-19",
+          "2025-06-20",
+          "2025-06-21",
+          "2025-06-22",
+          "2025-06-23",
+          "2025-06-24",
+          "2025-06-25"
+        ],
+        "value": [
+          {
+            "name": "完成用时",
+            "type": "bar",
+            "data": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "xAxisKeys": [
+          1750176000000,
+          1750262400000,
+          1750348800000,
+          1750435200000,
+          1750521600000,
+          1750608000000,
+          1750694400000,
+          1750780800000
+        ],
+        "__truncated": "原 xAxis 541 项，示例保留前 8 项"
+      }
+    }
+  }
+}

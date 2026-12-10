@@ -309,6 +309,12 @@ export default defineBackground(() => {
     });
 
     browser.contextMenus.create({
+      id: 'open-aitop-board',
+      title: '打开 AITOP 工时看板',
+      contexts: ['all'],
+    });
+
+    browser.contextMenus.create({
       id: 'open-options',
       title: '打开系统偏好设置',
       contexts: ['action'],
@@ -335,6 +341,8 @@ export default defineBackground(() => {
       await browser.tabs.create({ url: browser.runtime.getURL('/chat.html') });
     } else if (info.menuItemId === 'open-reader') {
       await browser.tabs.create({ url: browser.runtime.getURL('/reader.html') });
+    } else if (info.menuItemId === 'open-aitop-board') {
+      await browser.tabs.create({ url: browser.runtime.getURL('/aitop-board.html') });
     } else if (info.menuItemId === 'open-options') {
       await browser.runtime.openOptionsPage();
     } else if (info.menuItemId === 'extract-page') {
@@ -365,6 +373,8 @@ export default defineBackground(() => {
     if (command === 'open-sidepanel') {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       await openSidePanelSafe(tab?.windowId, tab?.id);
+    } else if (command === 'open-aitop-board') {
+      await browser.tabs.create({ url: browser.runtime.getURL('/aitop-board.html') });
     } else if (command === 'quick-extract') {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       if (tab?.id && tab.url) {

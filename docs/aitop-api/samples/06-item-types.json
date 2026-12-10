@@ -1,0 +1,223 @@
+{
+  "_note": "GET /api/team/parse/api/itemTypes/filter?workspaceKey=application-148",
+  "response": [
+    {
+      "createdAt": "2021-11-16T01:26:47.664Z",
+      "updatedAt": "2021-11-16T01:26:47.664Z",
+      "key": "rewu",
+      "icon": "/icons/Issue_Subtask.svg",
+      "name": "任务",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "jasPZZVVEQ"
+      },
+      "objectId": "GLJUMrW7OW",
+      "creatable": true
+    },
+    {
+      "createdAt": "2021-11-16T01:27:24.501Z",
+      "updatedAt": "2021-11-16T01:27:24.501Z",
+      "key": "quexian",
+      "icon": "/icons/Issue_Bug.svg",
+      "name": "缺陷",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "jasPZZVVEQ"
+      },
+      "objectId": "Sfuhy6Y4lT",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-09-11T06:47:01.311Z",
+      "updatedAt": "2025-09-11T06:47:01.311Z",
+      "key": "project_risk",
+      "icon": "/icons/Issue_Bug.svg",
+      "name": "项目风险",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "5cd5IXjuir",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Daily_affairs",
+      "icon": "/icons/Issue_Product.svg",
+      "name": "日常事务",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "32tPb9lpFL",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Security_risk",
+      "icon": "/icons/Issue_Approval.svg",
+      "name": "安全风险",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "wR0fRyZQHJ",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Safety_test_sheet",
+      "icon": "/icons/Issue_Task.svg",
+      "name": "安全提测单",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "y7FDtsSZWK",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "loophole",
+      "icon": "/icons/Issue_Risk.svg",
+      "name": "漏洞",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "hvLCkSe2zf",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Safety_test",
+      "icon": "/icons/Issue_Approval.svg",
+      "name": "安全测试",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "T5ABqcZjIF",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Review_type_transaction",
+      "icon": "/icons/Issue_Product.svg",
+      "name": "评审类事务",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "Gr5ipt7jQB",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Survey_request",
+      "icon": "/icons/Issue_Task.svg",
+      "name": "提测单",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "kbWvxLGJ2R",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Business_requirement",
+      "icon": "/icons/Issue_Demand.svg",
+      "name": "业务需求",
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "6aGPZG22SE",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Product_demand",
+      "icon": "/icons/Issue_Story.svg",
+      "name": "产品需求",
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "sIbiAYFbBk",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-01-06T08:01:30.656Z",
+      "key": "Feature",
+      "icon": "/icons/Issue_List.svg",
+      "name": "功能需求",
+      "description": "正规数据勿删",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "objectId": "3jrlAALbsq",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-01-06T08:01:30.656Z",
+      "updatedAt": "2025-08-20T11:44:22.272Z",
+      "key": "Online_application_form",
+      "icon": "/icons/Issue_Task.svg",
+      "name": "部署工单申请",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000011"
+      },
+      "updatedBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000018"
+      },
+      "objectId": "ov4B6i3aqB",
+      "creatable": true
+    },
+    {
+      "createdAt": "2025-09-11T06:46:48.641Z",
+      "updatedAt": "2025-09-11T06:46:48.641Z",
+      "key": "project_issue",
+      "icon": "/icons/Issue_Demand.svg",
+      "name": "项目问题",
+      "createdBy": {
+        "__type": "Pointer",
+        "className": "_User",
+        "objectId": "o000000040"
+      },
+      "objectId": "qUt2HBGD5j",
+      "creatable": true
+    }
+  ]
+}

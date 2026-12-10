@@ -43,8 +43,13 @@ export default defineConfig({
       'contextMenus',
       'alarms',
       'cookies',
+      'tabs',
     ],
-    host_permissions: ['https://qoder.com/*'],
+    host_permissions: [
+      'https://qoder.com/*',
+      'https://aitop.anta.com/*',
+      'http://127.0.0.1:8787/*',
+    ],
     commands: {
       _execute_action: {
         suggested_key: {
@@ -59,6 +64,13 @@ export default defineConfig({
           mac: 'Command+Shift+S',
         },
         description: '在侧边栏打开 Qoder 用量看板',
+      },
+      'open-aitop-board': {
+        suggested_key: {
+          default: 'Ctrl+Shift+B',
+          mac: 'Command+Shift+B',
+        },
+        description: '打开 AITOP 工时看板',
       },
     },
   },
