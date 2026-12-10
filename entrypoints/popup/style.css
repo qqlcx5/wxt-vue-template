@@ -6,8 +6,18 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 弹窗宽度由 html 固定为 800px（Chrome 弹窗上限）。
+   html 设 overflow:hidden 是为了阻止 body 的滚动传播到视口：滚动条只占 body 内部宽度，
+   视口始终是 800px，内容不会因为被挤窄 6px 而多出一条横向滚动条。 */
+html {
+  width: 800px;
+  overflow: hidden;
+}
+
 body {
   margin: 0;
+  max-height: 600px;
+  overflow-y: auto;
   user-select: none;
   -webkit-user-select: none;
 }

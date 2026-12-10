@@ -937,7 +937,7 @@ onUnmounted(() => {
       :class="[
         isDark ? 'bg-[#100e24] text-slate-100' : 'bg-[#f4f5f9] text-slate-900',
         mode === 'popup'
-          ? 'w-[800px] p-3'
+          ? 'w-full p-3'
           : mode === 'sidepanel'
             ? 'w-full min-h-screen p-3'
             : 'w-full max-w-6xl mx-auto p-6',
