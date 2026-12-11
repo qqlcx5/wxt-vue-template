@@ -127,10 +127,12 @@ export interface DayLoad {
 }
 
 export function dayLoad(state: BoardState, items: AitopItem[], date: string): DayLoad {
+  // 已收尾的不再占今天的排期额度；过去的日期按当时的计划算，复盘才不失真
+  const closed = date >= today() ? new Set(items.filter(isClosed).map((i) => i.objectId)) : null;
   // 被顶到「待恢复」的条目已让出当天，不计入
-  const planned = Object.values(state.plan)
-    .filter((p) => p.date === date && p.lane !== 'resume')
-    .reduce((a, p) => a + p.appetite, 0);
+  const planned = Object.entries(state.plan)
+    .filter(([objectId, p]) => p.date === date && p.lane !== 'resume' && !closed?.has(objectId))
+    .reduce((a, [, p]) => a + p.appetite, 0);
   const rest = isRestDay(state, date);
   const plannable = rest ? 0 : GOAL.dailyHours;
   return {
@@ -195,7 +197,7 @@ export function wipStatus(state: BoardState, items: AitopItem[], date = today())
   for (const [objectId, entry] of Object.entries(state.plan)) {
     if (entry.date !== date || entry.lane === 'resume') continue;
     const item = byId.get(objectId);
-    if (!item) continue;
+    if (!item || isClosed(item)) continue;
     if (isDefect(item)) defects++;
     else tasks++;
   }

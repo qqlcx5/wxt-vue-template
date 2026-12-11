@@ -776,6 +776,14 @@ onMounted(async () => {
             >
               {{ sourceLabel }}
             </Badge>
+            <Badge
+              v-if="syncedAt"
+              variant="secondary"
+              class="font-mono !text-[10px]"
+              title="5 分钟内重复打开看板直接用上次的数据；要最新数据点右边刷新"
+            >
+              数据 {{ dayjs(syncedAt).format('HH:mm') }}
+            </Badge>
             <Button
               variant="secondary"
               size="sm"
@@ -994,6 +1002,7 @@ onMounted(async () => {
 
         <section class="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
           <Panel
+            class="lg:col-span-2"
             :title="selected === todayStr ? '今日在做' : `${selected} 已排`"
             :description="`${selectedEntries.length} 条`"
             icon="i-lucide-play"
@@ -1024,7 +1033,7 @@ onMounted(async () => {
               v-if="!selectedEntries.length"
               icon="i-lucide-sun"
               :title="selected === todayStr ? '今天还没排活' : '这一天还没排活'"
-              description="从下面「待排期」里挑一条排到这一天"
+              description="从上面「待排期」里挑一条排到这一天"
             />
 
             <div v-if="selectedUnplanned.length" class="mt-1 flex flex-col gap-2">
@@ -1058,149 +1067,11 @@ onMounted(async () => {
             </div>
           </Panel>
 
-          <Panel
-            title="待恢复"
-            description="被顶掉、留了下一步"
-            icon="i-lucide-rotate-ccw"
-            content-class="flex flex-col gap-2"
-          >
-            <ItemCard
-              v-for="e in resumeEntries"
-              :key="e.item.objectId"
-              :item="e.item"
-              :entry="e.entry"
-              :local-hours="localHours(e.item.objectId)"
-              :remote-hours="remoteHours(e.item)"
-              :date-label="selected"
-              :write-check="writeCheck(e.item, selected, localHours(e.item.objectId))"
-              :writing="isWriting(e.item.objectId, selected)"
-              :status-blocked="needsTransition(e.item)"
-              :required-status="requiredStatus(e.item)"
-              @log="(d) => logHours(e.item.objectId, d)"
-              @write="writeHours(e.item.objectId, selected, localHours(e.item.objectId))"
-              @reason="(t) => setReason(e.item.objectId, t)"
-              @transition="transitionTarget = e.item"
-            >
-              <template #actions>
-                <Button variant="secondary" size="sm" icon="i-lucide-undo-2" @click="restore(e.item.objectId)">
-                  恢复今天
-                </Button>
-                <Button variant="ghost" size="sm" icon="i-lucide-file-text" @click="handoffTarget = e">交接单</Button>
-                <Button variant="ghost" size="sm" icon="i-lucide-x" @click="unplan(e.item.objectId)">移出</Button>
-              </template>
-            </ItemCard>
-            <Empty v-if="!resumeEntries.length" icon="i-lucide-check" title="没有被顶掉的活" />
-          </Panel>
-
-          <Panel
-            :title="selected === todayStr ? '已排未来' : `${selected} 之后`"
-            :description="`${futureEntries.length} 条`"
-            icon="i-lucide-calendar-days"
-            content-class="flex flex-col gap-2"
-          >
-            <ItemCard
-              v-for="e in futureEntries"
-              :key="e.item.objectId"
-              :item="e.item"
-              :entry="e.entry"
-              :local-hours="localHours(e.item.objectId)"
-              :remote-hours="remoteHours(e.item)"
-              :date-label="selected"
-              :write-check="writeCheck(e.item, selected, localHours(e.item.objectId))"
-              :writing="isWriting(e.item.objectId, selected)"
-              :status-blocked="needsTransition(e.item)"
-              :required-status="requiredStatus(e.item)"
-              @log="(d) => logHours(e.item.objectId, d)"
-              @write="writeHours(e.item.objectId, selected, localHours(e.item.objectId))"
-              @reason="(t) => setReason(e.item.objectId, t)"
-              @transition="transitionTarget = e.item"
-            >
-              <template #actions>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="i-lucide-arrow-right-to-line"
-                  @click="planTo(e.item.objectId, selected)"
-                >
-                  {{ selected === todayStr ? '提到今天' : '提到选中日' }}
-                </Button>
-                <Button variant="ghost" size="sm" icon="i-lucide-x" @click="unplan(e.item.objectId)">移出</Button>
-              </template>
-            </ItemCard>
-            <Empty v-if="!futureEntries.length" icon="i-lucide-calendar" title="未来几天还没排" />
-          </Panel>
-        </section>
-
-        <section class="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
-          <Panel
-            class="lg:col-span-2"
-            title="待排期"
-            :description="`${unplannedAll.length} 条 · 按「状态 → 严重度 → 快收尾」排${unplannedAll.length > 40 ? '（显示前 40）' : ''}`"
-            icon="i-lucide-inbox"
-            content-class="flex flex-col gap-2 max-h-[520px] overflow-y-auto"
-          >
-            <template #extra>
-              <Badge variant="secondary" class="font-mono !text-[10px]">待做 {{ unplannedHours }}h</Badge>
-              <Badge v-if="unplannedNoEstimate" variant="warning" class="!text-[10px]">
-                {{ unplannedNoEstimate }} 条没估时
-              </Badge>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="i-lucide-list-plus"
-                class="!h-7 !rounded-lg !text-[11px]"
-                :disabled="restToday || !unplannedAll.length"
-                @click="fillToday"
-              >
-                补满今天
-              </Button>
-            </template>
-            <ItemCard
-              v-for="item in unplanned"
-              :key="item.objectId"
-              :item="item"
-              :local-hours="localHours(item.objectId)"
-              :remote-hours="remoteHours(item)"
-              :date-label="selected"
-              :write-check="writeCheck(item, selected, localHours(item.objectId))"
-              :writing="isWriting(item.objectId, selected)"
-              :status-blocked="needsTransition(item)"
-              :required-status="requiredStatus(item)"
-              @log="(d) => logHours(item.objectId, d)"
-              @write="writeHours(item.objectId, selected, localHours(item.objectId))"
-              @transition="transitionTarget = item"
-            >
-              <template #actions>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="i-lucide-calendar-plus"
-                  @click="planTo(item.objectId, selected)"
-                >
-                  {{ selected === todayStr ? '排今天' : `排到 ${selected}` }}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="i-lucide-calendar-arrow-up"
-                  @click="planTo(item.objectId, dayjs(todayStr).add(1, 'day').format('YYYY-MM-DD'))"
-                >
-                  排明天
-                </Button>
-                <Button variant="outline" size="sm" icon="i-lucide-zap" @click="interruptTarget = item">插单</Button>
-              </template>
-            </ItemCard>
-            <Empty v-if="!unplanned.length" icon="i-lucide-inbox" title="没有待排期的事项" />
-          </Panel>
-
-          <PendingPanel
-            :items="reconcileRows"
-            :hours-available="hoursAvailable"
-            :copied="copied"
-            :writing-all="writingAll"
-            @copy="copyPending"
-            @write="(row) => writeHours(row.objectId, row.date, row.local)"
-            @write-all="writeAllPending"
+          <DonePanel
+            :items="doneItems"
+            :date="selected"
+            :planned-ids="Object.keys(state.plan)"
+            @unplan="unplan"
           />
         </section>
 
