@@ -1,0 +1,24 @@
+<style>
+html,body{background:transparent!important;color:var(--foreground)}
+body{font-family:var(--font-sans)!important}
+:root{--bg:transparent;--card:var(--card);--ink:var(--foreground);--ink2:var(--foreground);--mut:var(--muted-foreground);--faint:var(--muted-foreground);--line:var(--border);--line2:var(--border);--r:var(--radius);--mono:var(--font-mono)}
+.top{background:var(--background)!important}
+.btn,.pill,.opt,.tabs button.on{color:var(--foreground)!important;background:var(--card)!important}
+.btn:hover,.pill:hover{background:var(--secondary)!important}
+.tabs{background:var(--secondary)!important}
+.tabs button{color:var(--muted-foreground)}
+.tabs button.on{background:var(--card)!important}
+.search input,.select,.input{background:var(--secondary)!important;color:var(--foreground)!important}
+.chip,.chip:hover{background:var(--secondary)!important;color:var(--foreground)}
+.chip .t{color:var(--foreground)}
+.brand i,.btn.primary,.toast{background:var(--primary)!important;color:var(--primary-foreground)!important;border-color:var(--primary)!important}
+.capbar{background:var(--secondary)!important}
+.capbar i{background:var(--foreground)!important}
+.day-body.drag{background:var(--secondary)!important}
+.day,.row,.card,.stat,.bars,.modal,.drawer{background:var(--card)!important;color:var(--foreground)!important}
+.row:hover{box-shadow:none}
+.bar-pair .p{background:var(--foreground)!important}
+.bar-pair .l{background:var(--chart-2)!important}
+.empty,.empty-day,.pool-hint{color:var(--muted-foreground)!important}
+.kbd{display:none}
+</style>

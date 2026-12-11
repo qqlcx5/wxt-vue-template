@@ -11,6 +11,10 @@ export interface AitopItem {
   name: string;
   itemType: string;
   status: string;
+  /** 状态 objectId：状态流转时要用它当 currentState */
+  statusId?: string;
+  /** Start | InProgress | Finished */
+  statusType?: string;
   createdAt?: string;
   updatedAt?: string;
   role: AitopRole;
@@ -48,6 +52,31 @@ export interface AitopSession {
   savedAt: string;
 }
 
+export interface AitopWorkflowNode {
+  id: string;
+  key?: string;
+  name: string;
+  statusId?: string;
+}
+
+export interface AitopWorkflowTransition {
+  id: string;
+  name: string;
+  source?: { id?: string; key?: string; name?: string };
+  target?: { id?: string; key?: string; name?: string };
+  /** screen / scriptValidator 说明这条流转必须在 AITOP 页面里补表单或跑脚本 */
+  parameters?: { screen?: { key?: string } | null; scriptValidator?: unknown } | null;
+  properties?: Array<{ key?: string; value?: string }> | null;
+}
+
+/** 事项所属工作流：nodes 是状态，transitions 是允许的流转 */
+export interface AitopWorkflow {
+  objectId: string;
+  name?: string;
+  nodes: AitopWorkflowNode[];
+  transitions: AitopWorkflowTransition[];
+}
+
 export type Lane = 'doing' | 'resume' | 'backlog';
 export type Priority = 'P0' | 'P1' | 'P2' | 'P3';
 
@@ -68,6 +97,24 @@ export interface PlanEntry {
   handoff?: Handoff;
   bumpedCount: number;
   bumpedAt?: string;
+  /** 当时为什么这么估 —— 复盘时用来对照预期与实际 */
+  reason?: string;
+}
+
+/** 日历格悬浮详情里的一条事项 */
+export interface DayItem {
+  objectId: string;
+  key: string;
+  name: string;
+  itemType: string;
+  status: string;
+  defect: boolean;
+  /** 当天排了多少小时；没排期但有工时的为 0 */
+  appetite: number;
+  /** 当天 AITOP 已登记工时 */
+  logged: number;
+  /** 当天是否排进了计划 */
+  planned: boolean;
 }
 
 /** 插单分诊 5 问 */
@@ -98,6 +145,9 @@ export type LocalLogs = Record<string, Record<string, number>>;
 export interface BoardState {
   plan: Record<string, PlanEntry>;
   logs: LocalLogs;
-  capacity: { dayHours: number; bufferHours: number };
+  /** @deprecated 旧的缓冲容量；现在每天固定排 8h、上限 10h，读到也不再使用 */
+  capacity?: { dayHours: number; bufferHours: number; auto?: boolean };
   interrupts: InterruptRecord[];
+  /** 本地标记的休息日 / 请假：当天不排活 */
+  restDays: string[];
 }

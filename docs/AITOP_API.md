@@ -63,6 +63,9 @@ body 里还要带：
 | GET | `/api/team/parse/api/itemTypes/filter?workspaceKey=` | 事项类型字典（15 个） | [06](./aitop-api/samples/06-item-types.json) | 已验证 |
 | GET | `/api/team/parse/api/search/fields?workspaceKey=&boardKey=` | 字段字典（126 个） | [07](./aitop-api/samples/07-field-dictionary.json) | 已验证 |
 | GET | `/api/team/parse/api/workflows?workspaceKey=` | 工作流 / 状态流转（23 条） | [09](./aitop-api/samples/09-workflow.json) | 已验证 |
+| GET | `/api/team/parse/api/workflows/item/{objectId}` | 某个事项绑定的工作流（节点 + 可用流转） | — | 已验证 |
+| POST | `/api/team/parse/api/workflows/checkTransition` | 批量校验「这些流转现在能不能点」 | — | 已验证 |
+| POST | `/api/team/parse/functions/transition` | **执行**状态流转（Parse 云函数） | — | 已验证 |
 | GET | `/api/team/parse/api/permissions/current/{workspaceKey}` | 当前用户权限 | [10](./aitop-api/samples/10-permissions.json) | 已验证 |
 | GET | `/api/team/parse/api/workspaces/{workspaceKey}` | 空间详情（含类型层级） | [16](./aitop-api/samples/16-workspace.json) | 已验证 |
 | GET | `/api/team/parse/api/workspaces/{ws}/boards/{boardKey}` | 看板配置 + 视图 | [12](./aitop-api/samples/12-board.json) | 已验证 |
@@ -351,6 +354,8 @@ body 里还要带：
 
 **判断「已关闭」用 `status.type === 'Finished'`**，不要靠状态名硬编码。`transitions` 里是允许的流转（`sourceId → targetId`）。
 
+⚠️ 反过来不成立：**「已处理」「重打开」的 `type` 仍然是 `InProgress`**，只有「已关闭」才是 `Finished`。所以判断「这条还在办」必须 `type` + 状态名一起看（`type !== 'Finished'` 且状态名不在 已处理/已完成/已关闭/已取消 里），只看 `type` 会把已处理的事项当成在办。`[已验证]`
+
 ### 6.4 权限
 
 `GET /api/team/parse/api/permissions/current/application-148` → `{ permissions, boards, pluginBoards, isLead, workspaceAuth }`
@@ -386,6 +391,67 @@ body 里还要带：
 ### 6.9 项目
 
 `GET /api/one/ANTA/rest/v1/companies/ANTA/projects/application-148` → `{ id, name, uuid, status: "PRIVATE", applyStatus: "SUCCESS", logoColor, collect, tags, role, template, creatorName, xlyProjectComponentBeans, projectUserBeans, xlyCompanyUserBeans, securityBeans }`
+
+### 6.10 状态流转（事项级，读校验 + 写执行）`[已验证]`
+
+头与 1.1 相同。三步：先拿事项的工作流 → 再问平台哪些流转现在能点 → 最后执行。
+
+**① 读：`GET /api/team/parse/api/workflows/item/{objectId}`**
+
+```json
+{
+  "objectId": "wf-1",
+  "name": "缺陷-工作流",
+  "nodes": [{ "id": "n1", "statusId": "st-待处理", "key": "Start", "name": "待处理" }],
+  "transitions": [
+    {
+      "id": "t1",
+      "name": "进入处理",
+      "source": { "key": "st-待处理" },
+      "target": { "key": "st-处理中" },
+      "parameters": { "ruleCombination": {}, "properties": [] }
+    }
+  ]
+}
+```
+
+- `transitions[].source.key / target.key` 是**状态 objectId**，对应 `nodes[].statusId`；`nodes[].id` 只是节点自己的 id，别拿它当状态 id。
+- `nodes[].key` 才是 `status.type`（`Start / InProgress / Finished`）。
+- `parameters.screen.key` 或 `parameters.scriptValidator` 非空 = 这条流转要补表单或跑脚本，**只能在 AITOP 页面里做**。
+
+**② 校验：`POST /api/team/parse/api/workflows/checkTransition`**
+
+```json
+{ "itemWorkflowTransitionList": [{ "itemId": "Ags7FY4bmg", "workflowId": "wf-1", "transitionId": "t1" }] }
+```
+
+响应是**扁平对象**，key 是三个 id 用 `$` 拼起来：
+
+```json
+{ "Ags7FY4bmg$wf-1$t1": { "result": true } }
+```
+
+- `result !== true` 时 `message` 是平台给的拦截原因（如必填项没填、权限不够）。
+- 一次可以批量塞多条。
+
+**③ 执行：`POST /api/team/parse/functions/transition`**
+
+这是 **Parse 云函数**，不是 REST 封装接口。
+
+```json
+{ "itemId": "Ags7FY4bmg", "workflowId": "wf-1", "currentState": "st-待处理", "transition": "进入处理" }
+```
+
+响应：
+
+```json
+{ "result": { "status": { "objectId": "st-处理中", "name": "处理中", "type": "InProgress" } } }
+```
+
+- `transition` 传的是**流转名**（`transitions[].name`），不是 id；`currentState` 传当前状态 objectId。
+- 成功后用 `result.status` 直接覆盖本地事项的 `status / statusId / statusType`，不用再查一次。
+- ⚠️ 这是**真实修改共享数据**的写操作，没有撤销；`checkTransition` 只是提示，最终仍以执行结果为准。
+- 事项处于「待处理」时登记工时会被平台规则拦，所以「把状态扭到处理中」是登工时的前置步骤。
 
 ---
 
@@ -495,7 +561,7 @@ body 里还要带：
 
 - 工时明细是否只含当前用户、是否包含他人填报。
 - `man-hours/items/{id}` 的 `startDate / endDate` 是否真的过滤。
-- **写接口只验证了工时**：事项字段更新、状态流转、评论、附件上传的写接口本次没探测。
+- **写接口只验证了工时与状态流转**（见 4.2、6.10）：事项字段更新、评论、附件上传的写接口本次没探测。
 - 迭代（scrum）接口：抓到 `POST /api/team/app/ANTA/scrum/webhooks/webtrigger-scrum-item-search`，请求体 `{ workspaceKey, iql, agileBoardId, sprintLimit, fields, sessionToken }`，响应没验证。
 - 报表统计插件的图表配置：`GET /api/team/parse/api/chartGroups?workspaceId=` + `POST classes/Chart`（`where: { chartGroup }`）+ `GET /apps/api/v1/ANTA/application-148/apps/modules/chart`。
 - 其他空间 / 其他事项类型的字段定义可能不同（本次只覆盖 `application-148` 的缺陷与任务）。

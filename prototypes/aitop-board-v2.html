@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AITOP 工时看板 · 重设计原型 v2</title>
+<style>
+*{box-sizing:border-box}
+section{scroll-margin-top:12px}
+html,body{margin:0;background:transparent}
+body{
+  font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#17160f;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+}
+:root{
+  --ink:#17160f;--ink2:#3a372e;--mut:#6b655a;--faint:#9a9488;
+  --line:#e5e1d6;--line2:#efebe1;--paper:#f8f7f3;--card:#fff;
+  --task:#2f5bd0;--task-bg:#eef2fc;--task-bd:#cfdbf7;
+  --def:#b4530a;--def-bg:#fdf1e3;--def-bd:#efd6b6;
+  --ok:#1f7a4d;--ok-bg:#e8f3ec;--ok-bd:#c3e0ce;
+  --bad:#c0392b;--bad-bg:#fbeae7;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+}
+.sheet{display:flex;flex-direction:column;gap:9px;width:100%;padding:2px 0 14px}
+.cap{display:flex;align-items:baseline;gap:8px;margin:0 2px 3px}
+.cap b{font-size:12px;font-weight:700;letter-spacing:.02em}
+.cap span{font-size:10.5px;color:#8a8377}
+.app{background:var(--paper);border:1px solid #e0dbcf;border-radius:11px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(20,18,10,.05),0 8px 24px -18px rgba(20,18,10,.35)}
+
+/* ---- top bar ---- */
+.bar{display:flex;align-items:center;gap:9px;padding:7px 11px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.brand i{width:15px;height:15px;border-radius:4px;background:var(--ink);color:#fff;display:grid;place-items:center;
+  font:700 8px/1 var(--mono);font-style:normal}
+.tabs{display:flex;gap:2px;background:#f0ede5;border-radius:6px;padding:2px;margin-left:4px}
+.tabs span{font-size:10.5px;padding:2px 9px;border-radius:4px;color:var(--mut)}
+.tabs span.on{background:#fff;color:var(--ink);font-weight:650;box-shadow:0 1px 1px rgba(0,0,0,.07)}
+.bar .r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.kbd{font-family:var(--mono);font-size:9.5px;color:#8a8377;border:1px solid var(--line);border-bottom-width:2px;
+  border-radius:4px;padding:0 4px;background:#faf9f6;line-height:15px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:600;
+  color:var(--ink2);display:inline-flex;align-items:center;gap:5px;font-family:inherit;line-height:18px}
+.btn.solid{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.lg{padding:8px 12px;font-size:11.5px;border-radius:7px}
+
+/* ---- section head ---- */
+.whead{display:flex;align-items:flex-end;gap:10px;padding:11px 13px 7px}
+.wtitle{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.wsub{font-size:10.5px;color:#8a8377;margin-top:2px}
+.dim{color:#a09a8d;font-weight:500}
+.mono{font-family:var(--mono)}
+.budget{margin-left:auto;display:flex;align-items:baseline;gap:7px;text-align:right}
+.budget b{font-size:23px;font-weight:720;letter-spacing:-.03em;line-height:1}
+.budget .unit{font-size:11px;font-weight:600;color:var(--mut);margin-left:1px}
+.budget-l{font-size:9.5px;color:#8a8377;line-height:1.4;text-align:left}
+.budget-l span{color:#b3ac9e}
+
+/* ---- capacity bar ---- */
+.capbar{display:flex;height:15px;border-radius:4px;overflow:hidden;margin:0 13px;border:1px solid #ded9cc;background:#fff}
+.seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:650;
+  color:#fff;white-space:nowrap;overflow:hidden;border-right:1px solid rgba(255,255,255,.6)}
+.seg:last-child{border-right:0}
+.seg.planned{background:#3a5a9b}
+.seg.used{background:#8e9bb3}
+.seg.buf{background:#ded9cc;
+  background-image:repeating-linear-gradient(135deg,#cdc6b5 0 4px,#ded9cc 4px 8px);color:#5c5648}
+.seg.close{background:#efece4;color:#8a8377}
+.seg.free{background:#fff;color:#8a8377;border-left:1px dashed #cfc8b8}
+.seg.done{background:#2f7a55}
+.seg.queued{background:#3a5a9b}
+.legend{display:flex;align-items:center;gap:9px;padding:5px 13px 0;font-size:9px;color:#8a8377;flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.legend i.planned{background:#3a5a9b}
+.legend i.done{background:#2f7a55}
+.legend i.buf{background:#ded9cc;background-image:repeating-linear-gradient(135deg,#cdc6b5 0 2px,#ded9cc 2px 4px)}
+.legend i.close{background:#efece4;border:1px solid #ded9cc}
+.legend i.free{background:#fff;border:1px dashed #cfc8b8}
+.legend .ml{margin-left:auto;color:#a9a294}
+
+/* ---- week grid ---- */
+.week{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0;padding:8px 13px 0}
+.ruler{position:relative;height:320px;margin-top:30px}
+.ruler span{position:absolute;right:3px;transform:translateY(-50%);font-size:8.5px;color:#aaa394;font-family:var(--mono)}
+.ruler em{position:absolute;right:2px;transform:translateY(-50%);font-size:8px;font-style:normal;color:#9c9484}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.5fr) minmax(0,.5fr);gap:5px}
+.col{min-width:0}
+.colhead{height:30px;display:flex;align-items:baseline;gap:4px;padding:0 2px 4px;flex-wrap:nowrap;overflow:hidden}
+.wend .colhead{justify-content:center}
+.wend .colhead span{display:none}
+.colhead b{font-size:10.5px;font-weight:700}
+.colhead span{font-size:9px;color:#a9a294;font-family:var(--mono)}
+.colhead .dot{width:5px;height:5px;border-radius:50%;background:var(--ink);align-self:center;margin-left:auto}
+.track{min-width:0;height:320px;position:relative;border:1px solid var(--line);border-radius:5px;background:#fdfcf9;
+  background-image:linear-gradient(to bottom,#ece7db 1px,transparent 1px);background-size:100% 40px;
+  padding:2px 3px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.track.rest{background:#f6f4ed;border-style:dashed}
+.planline{position:absolute;left:0;right:0;top:220px;border-top:1px dashed #b6ad9b;z-index:3;pointer-events:none}
+.bufband{position:absolute;left:0;right:0;top:220px;height:80px;z-index:0;
+  background:repeating-linear-gradient(135deg,#eeeade 0 5px,transparent 5px 10px)}
+.col.today .track{border-color:#17160f;box-shadow:inset 0 0 0 1px #17160f}
+.col.today .colhead b{font-weight:800}
+.blk{min-width:0;position:relative;border-radius:4px;border:1px solid;border-left-width:3px;padding:3px 5px;overflow:hidden;
+  flex:0 0 auto;font-size:10px;line-height:1.25;z-index:2}
+.blk.task{background:var(--task-bg);border-color:var(--task-bd);border-left-color:var(--task);color:#1d3062}
+.blk.defect{background:var(--def-bg);border-color:var(--def-bd);border-left-color:var(--def);color:#5d3309}
+.blk.live{box-shadow:0 0 0 1.5px #17160f}
+.blk .k{display:block;font:700 8px/1.3 var(--mono);letter-spacing:.02em;opacity:.7}
+.blk .t{min-width:0;display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.blk .h{position:absolute;right:4px;bottom:2px;font-size:8px;opacity:.65;font-family:var(--mono)}
+.blk .p0{position:absolute;right:4px;top:3px;font:700 7.5px/1 var(--mono);color:#fff;background:#c0392b;border-radius:2px;padding:1px 3px}
+.chip-int{position:absolute;right:4px;bottom:26px;font-size:8px;font-weight:700;color:#c0392b;background:#fbeae7;
+  border:1px solid #f0c9c3;border-radius:3px;padding:1px 4px;z-index:4;font-family:var(--mono)}
+.rest-note{position:absolute;inset:0;display:grid;place-items:center;color:#bdb6a6;font-size:10px;letter-spacing:.2em}
+.colfoot{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 0;font-size:8.5px;color:#a09a8d;font-family:var(--mono)}
+.colfoot .over{color:#b4530a;font-weight:700}
+
+/* ---- trays ---- */
+.trays{display:grid;grid-template-columns:1.5fr 1fr;gap:9px;padding:7px 13px 9px}
+.tray{background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0}
+.tray h4{margin:0 0 5px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--ink2)}
+.tray h4 span{font-weight:500;color:#a09a8d;font-size:9px}
+.tray h4 em{margin-left:auto;font-style:normal;font-weight:600;color:#8a8377;font-size:9px}
+.sug{display:flex;align-items:center;gap:5px;padding:4px 0;border-top:1px dashed var(--line2);font-size:9.5px;min-width:0}
+.sug:first-of-type{border-top:0}
+.k{font:700 8.5px/1 var(--mono);color:#7a7365;letter-spacing:-.01em;white-space:nowrap}
+.sug .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:#2b2922}
+.why{font-size:8.5px;color:#9c6a2c;background:#fdf4e9;border:1px solid #f0dfc6;border-radius:3px;padding:0 4px;white-space:nowrap}
+.mini{border:1px solid var(--line);background:#faf9f6;border-radius:4px;font:600 8.5px/1 inherit;color:var(--ink2);
+  padding:3px 5px;white-space:nowrap}
+.stripe{display:inline-block;width:3px;height:14px;border-radius:2px;flex:0 0 auto}
+.stripe.task{background:var(--task)}
+.stripe.def{background:var(--def)}
+.res{padding:4px 0;border-top:1px dashed var(--line2)}
+.res:first-of-type{border-top:0}
+.res-l{display:flex;align-items:center;gap:5px;font-size:9.5px;min-width:0}
+.res-l .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next{font-size:8.5px;color:#8a8377;margin:2px 0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next::first-letter{color:#b4530a}
+
+/* ---- today ---- */
+.dhead{display:flex;align-items:flex-end;gap:10px;padding:11px 13px 8px}
+.dhead .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.focus{display:grid;grid-template-columns:168px 1fr;gap:9px;padding:15px 13px 0;position:relative}
+.scope{position:absolute;left:7px;right:7px;top:1px;bottom:-5px;border:1.5px dashed #b8b0a0;border-radius:9px;pointer-events:none}
+.scope-tag{position:absolute;left:10px;top:-8px;background:var(--paper);padding:0 5px;font-size:8.5px;color:#9c9484;letter-spacing:.04em}
+.clock{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;justify-content:center}
+.clock-l{font-size:9.5px;color:#8a8377}
+.clock-n{font-size:38px;font-weight:750;letter-spacing:-.04em;line-height:1.05;margin:2px 0 3px}
+.clock-n span{font-size:12px;font-weight:600;color:var(--mut);margin-left:2px;letter-spacing:0}
+.clock-s{font-size:9px;color:#8a8377;line-height:1.5}
+.clock-s b{color:#b4530a;font-weight:700}
+.now{background:#fff;border:1px solid var(--line);border-left:3px solid var(--def);border-radius:8px;padding:8px 11px;min-width:0}
+.now-tag{font-size:8.5px;font-weight:700;color:#b4530a;letter-spacing:.08em}
+.now-title{font-size:15px;font-weight:700;letter-spacing:-.02em;margin:1px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now-meta{font-size:9px;color:#8a8377;display:flex;gap:5px;align-items:center}
+.now-next{margin-top:6px;font-size:9.5px;color:#3a372e;background:#faf9f6;border:1px solid var(--line2);border-radius:5px;
+  padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now-next b{color:#8a8377;font-weight:600}
+.now-foot{display:flex;align-items:center;gap:7px;margin-top:7px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:5px;background:#fff;overflow:hidden}
+.stepper button{border:0;background:transparent;width:20px;height:20px;font:600 12px/1 inherit;color:var(--mut)}
+.stepper b{width:26px;text-align:center;font-size:10.5px;font-weight:700}
+.stepper span{font-size:8.5px;color:#a09a8d;padding-right:5px}
+.listh{display:flex;align-items:center;gap:6px;padding:11px 13px 4px;font-size:10px;font-weight:700;color:var(--ink2)}
+.listh span{font-weight:500;color:#a09a8d;font-size:9px}
+.tl{display:flex;flex-direction:column;padding:0 13px}
+.tl-row{display:flex;align-items:center;gap:6px;height:31px;border-top:1px solid var(--line2);font-size:10px;min-width:0}
+.tl-row:first-child{border-top:0}
+.tl-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tl-row .h{font-size:8.5px;color:#8a8377;font-family:var(--mono);white-space:nowrap}
+.state{font-size:8.5px;font-weight:700;border-radius:3px;padding:1px 5px;white-space:nowrap}
+.state.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-bd)}
+.state.over{color:#b4530a;background:#fdf1e3;border:1px solid #efd6b6}
+.state.live{color:#fff;background:var(--ink);border:1px solid var(--ink)}
+.dgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:9px;padding:8px 13px 10px}
+.buf-fig{font-size:10px;color:#2b2922;margin:2px 0 6px}
+.buf-fig b{font-size:14px;font-weight:750;letter-spacing:-.02em}
+.w-full{width:100%;justify-content:center}
+.fine{font-size:8.5px;color:#a09a8d;line-height:1.5;margin-top:5px}
+
+/* ---- close-out ---- */
+.close{display:grid;grid-template-columns:1fr 196px;gap:10px;padding:4px 13px 12px}
+.tbl{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.th,.tr,.tf{display:grid;grid-template-columns:1fr 38px 38px 44px 38px 46px;align-items:center;gap:4px;padding:0 8px}
+.th{height:24px;background:#faf9f6;border-bottom:1px solid var(--line);font-size:8.5px;color:#8a8377;font-weight:600}
+.th span:not(:first-child),.tr .n,.tf .n{text-align:right;font-family:var(--mono)}
+.tr{height:34px;border-bottom:1px solid var(--line2);font-size:9.5px}
+.tr .who{display:flex;align-items:center;gap:5px;min-width:0}
+.tr .who .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .n{font-size:9px;color:#3a372e}
+.tr .gap{color:#b4530a;font-weight:700;text-align:right;font-family:var(--mono)}
+.tf{height:26px;background:#faf9f6;font-size:9.5px;font-weight:700}
+.tf .bad{color:#c0392b}
+.side{display:flex;flex-direction:column;gap:7px}
+.side .btn.lg{margin-top:auto}
+
+/* ---- interrupt sheet ---- */
+.sb{padding:9px 13px 10px;display:flex;flex-direction:column;gap:6px}
+.sb-h{display:flex;align-items:flex-start;gap:8px}
+.sb-h .btn{margin-left:auto}
+.incoming{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-left:3px solid var(--def);
+  border-radius:6px;padding:6px 8px;font-size:10px;min-width:0}
+.incoming .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:8.5px;border-radius:3px;padding:1px 5px;white-space:nowrap;background:#f3f0e8;border:1px solid var(--line);color:#6b655a}
+.chip.ok{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok);font-weight:700}
+.triage{display:flex;align-items:center;gap:7px;font-size:9.5px;color:#6b655a}
+.triage .score b{color:#b4530a}
+.pris{display:flex;align-items:center;gap:4px}
+.pri{border:1px solid var(--line);background:#fff;border-radius:4px;font:600 9.5px/1 inherit;padding:4px 8px;color:#6b655a}
+.pri.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pris .fine{margin:0 0 0 4px}
+.field{display:flex;align-items:center;gap:7px;font-size:9px}
+.field label{width:96px;color:#8a8377;flex:0 0 auto;text-align:right}
+.inp{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 7px;font-size:9.5px;color:#2b2922;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inp.off{color:#b3ac9e;border-style:dashed;background:#fbfaf7}
+.bump{display:flex;flex-direction:column;gap:3px}
+.bump>label{font-size:9px;color:#8a8377;margin-bottom:1px}
+.opt{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:5px 7px;font-size:9.5px}
+.opt.on{border-color:var(--ink);background:#fbfaf6}
+.opt b{font-family:var(--mono);font-size:9px}
+.opt .mut{color:#a09a8d;font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .chip{margin-left:auto}
+.radio{width:9px;height:9px;border-radius:50%;border:1.5px solid #c6bfb0;flex:0 0 auto}
+.opt.on .radio{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 2px #fff}
+.sb-f{display:flex;align-items:center;gap:8px;margin-top:1px}
+.sb-f .fine{margin:0}
+.sb-f .btn{margin-left:auto}
+</style>
+</head>
+<body>
+<main class="sheet">
+
+<!-- ① 本周 -->
+<section id="s-week">
+  <div class="cap"><b>① 本周 · 排期</b><span>时间是空间：柱高＝工时，斜线＝缓冲，越过虚线就是超载</span></div>
+  <div class="app">
+    <div class="bar">
+      <div class="brand"><i>A</i>AITOP 工时</div>
+      <div class="tabs"><span>今天</span><span class="on">本周</span><span>收口</span><span>复盘</span></div>
+      <div class="r"><span class="kbd">⌘K</span><span class="chip">页面接口 · 443 条</span></div>
+    </div>
+
+    <div class="whead">
+      <div>
+        <div class="wtitle">本周 <span class="mono dim">12/07 – 12/13</span></div>
+        <div class="wsub">周五 · 今天 · 还剩 4 个工作日</div>
+      </div>
+      <div class="budget">
+        <div><b>4.5</b><span class="unit">h</span></div>
+        <div class="budget-l">还没分配<br><span>可排 27.5h</span></div>
+      </div>
+    </div>
+
+    <div class="capbar">
+      <div class="seg planned" style="flex:23">已排 23.0h</div>
+      <div class="seg used" style="flex:3.5"></div>
+      <div class="seg buf" style="flex:6.5">缓冲余 6.5</div>
+      <div class="seg close" style="flex:2.5"></div>
+      <div class="seg free" style="flex:4.5">4.5</div>
+    </div>
+    <div class="legend">
+      <span><i class="planned"></i>已排</span>
+      <span><i class="buf"></i>缓冲（已用 3.5 / 10）</span>
+      <span><i class="close"></i>收口</span>
+      <span><i class="free"></i>未分配</span>
+      <span class="ml">虚线 = 5.5h 计划线</span>
+    </div>
+
+    <div class="week">
+      <div class="ruler">
+        <span style="top:0">0</span>
+        <span style="top:80px">2</span>
+        <span style="top:160px">4</span>
+        <span style="top:240px">6</span>
+        <span style="top:320px">8h</span>
+        <em style="top:220px">5.5</em>
+      </div>
+      <div class="cols">
+        <div class="col">
+          <div class="colhead"><b>周一</b><span>12/07</span></div>
+          <div class="track">
+            <div class="bufband"></div><div class="planline"></div>
+            <div class="blk defect" style="height:76px"><span class="k">BUG-2795</span><span class="t">移动端扫码登录偶发失败</span><span class="h">2h</span></div>
+            <div class="blk task" style="height:116px"><span class="k">TASK-1120</span><span class="t">质量看板工时统计口径调整</span><span class="h">3h</span></div>
+          </div>
+          <div class="colfoot"><span>排 5.0</span><span class="over">实 6.0</span></div>
+        </div>
+        <div class="col">
+          <div class="colhead"><b>周二</b><span>12/08</span></div>
+          <div class="track">
+            <div class="bufband"></div><div class="planline"></div>
+            <div class="blk defect" style="height:76px"><span class="k">BUG-2830</span><span class="t">订单列表导出超时</span><span class="h">2h</span></div>
+            <div class="blk task" style="height:116px"><span class="k">TASK-1108</span><span class="t">供应商准入流程字段扩展</span><span class="h">3h</span></div>
+          </div>
+          <div class="colfoot"><span>排 5.0</span><span class="over">实 5.5</span></div>
+        </div>
+        <div class="col">
+          <div class="colhead"><b>周三</b><span>12/09</span></div>
+          <div class="track">
+            <div class="bufband"></div><div class="planline"></div>
+            <div class="blk defect" style="height:116px"><span class="k">BUG-2841</span><span class="p0">P0</span><span class="t">支付回调重复扣款</span><span class="h">3h</span></div>
+            <div class="blk task" style="height:76px"><span class="k">TASK-1155</span><span class="t">迭代 26.12 回归测试</span><span class="h">2h</span></div>
+            <div class="chip-int">插单 2</div>
+          </div>
+          <div class="colfoot"><span>排 5.0</span><span>实 4.0</span></div>
+        </div>
+        <div class="col">
+          <div class="colhead"><b>周四</b><span>12/10</span></div>
+          <div class="track">
+            <div class="bufband"></div><div class="planline"></div>
+            <div class="blk task" style="height:56px"><span class="k">TASK-1147</span><span class="t">质量指标口径对齐纪要</span><span class="h">1.5h</span></div>
+            <div class="blk defect" style="height:76px"><span class="k">BUG-2801</span><span class="t">附件预览偶发白屏</span><span class="h">2h</span></div>
+          </div>
+          <div class="colfoot"><span>排 3.5</span><span class="over">实 5.5</span></div>
+        </div>
+        <div class="col today">
+          <div class="colhead"><b>周五</b><span>12/11</span><span class="dot"></span></div>
+          <div class="track">
+            <div class="bufband"></div><div class="planline"></div>
+            <div class="blk defect" style="height:56px"><span class="k">BUG-2852</span><span class="t">报表导出文件名乱码</span><span class="h">1.5h</span></div>
+            <div class="blk task" style="height:36px"><span class="k">TASK-1160</span><span class="t">工时看板原型评审材料</span><span class="h">1h</span></div>
+            <div class="blk defect live" style="height:76px"><span class="k">BUG-2853</span><span class="t">质检单打印错位</span><span class="h">2h</span></div>
+          </div>
+          <div class="colfoot"><span>排 4.5</span><span>实 3.5</span></div>
+        </div>
+        <div class="col wend">
+          <div class="colhead"><b>周六</b><span>12/12</span></div>
+          <div class="track rest"><div class="rest-note">休</div></div>
+          <div class="colfoot"><span>—</span><span>—</span></div>
+        </div>
+        <div class="col wend">
+          <div class="colhead"><b>周日</b><span>12/13</span></div>
+          <div class="track rest"><div class="rest-note">休</div></div>
+          <div class="colfoot"><span>—</span><span>—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="trays">
+      <div class="tray">
+        <h4>待排期 <span>只露 3 条建议，其余走搜索</span><em>443</em></h4>
+        <div class="sug"><i class="stripe def"></i><span class="k">BUG-2860</span><span class="t">供应商资质到期提醒未触发</span><span class="why">超期 2 天</span><button class="mini">排 →</button></div>
+        <div class="sug"><i class="stripe def"></i><span class="k">BUG-2844</span><span class="t">导出超过 1 万行直接报错</span><span class="why">严重 · 未排</span><button class="mini">排 →</button></div>
+        <div class="sug"><i class="stripe task"></i><span class="k">TASK-1162</span><span class="t">迭代 26.13 需求澄清</span><span class="why">明天截止</span><button class="mini">排 →</button></div>
+      </div>
+      <div class="tray">
+        <h4>待恢复 <em>2</em></h4>
+        <div class="res">
+          <div class="res-l"><i class="stripe def"></i><span class="k">BUG-2819</span><span class="t">缺陷趋势图数据缺失</span></div>
+          <div class="next">↳ 复现「近 7 天」空数据，先看时区参数</div>
+        </div>
+        <div class="res">
+          <div class="res-l"><i class="stripe task"></i><span class="k">TASK-1133</span><span class="t">需求变更流程评审</span></div>
+          <div class="next">↳ 只差评审结论，找王工确认</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 今天 -->
+<section id="s-today">
+  <div class="cap"><b>② 今天 · 执行</b><span>一天只回答三件事：还剩多少、现在做哪件、登了多少 · 虚线内＝弹窗全部内容（800×600）</span></div>
+  <div class="app">
+    <div class="bar">
+      <div class="brand"><i>A</i>AITOP 工时</div>
+      <div class="tabs"><span class="on">今天</span><span>本周</span><span>收口</span><span>复盘</span></div>
+      <div class="r"><span class="kbd">⌘K</span><span class="kbd">⌘I 插单</span><span class="chip">页面接口 · 443 条</span></div>
+    </div>
+
+    <div class="dhead">
+      <div>
+        <div class="wtitle">今天 <span class="mono dim">12/11 周五 · 16:42</span></div>
+        <div class="wsub">计划 4.5h · 本地已登 3.5h · 缓冲没动</div>
+      </div>
+      <div class="r">
+        <button class="btn">收口 <span class="kbd">⌘⇧C</span></button>
+        <button class="btn solid" data-jump="#s-int">被打断 <span class="kbd">⌘I</span></button>
+      </div>
+    </div>
+
+    <div class="capbar">
+      <div class="seg done" style="flex:3.5">已登 3.5h</div>
+      <div class="seg queued" style="flex:1.5">已排 1.5</div>
+      <div class="seg buf" style="flex:2">缓冲 2.0</div>
+      <div class="seg close" style="flex:.5"></div>
+      <div class="seg free" style="flex:.5"></div>
+    </div>
+    <div class="legend">
+      <span><i class="done"></i>已登记</span>
+      <span><i class="planned"></i>已排未做</span>
+      <span><i class="buf"></i>缓冲</span>
+      <span><i class="close"></i>收口</span>
+      <span><i class="free"></i>可分配</span>
+      <span class="ml">一列即 8h，不用读数字</span>
+    </div>
+
+    <div class="focus">
+      <div class="scope"></div>
+      <div class="clock">
+        <div class="clock-l">今天还能排</div>
+        <div class="clock-n">0.5<span>h</span></div>
+        <div class="clock-s">已登 3.5h<br><b>待写回 3.5h</b></div>
+      </div>
+      <div class="now">
+        <div class="now-tag">现在做</div>
+        <div class="now-title">质检单打印错位</div>
+        <div class="now-meta"><span class="k">BUG-2853</span><span>·</span><span>缺陷</span><span>·</span><span>严重</span></div>
+        <div class="now-next"><b>回来先做：</b>拿 3 张打印样张比对边距，定位是模板还是打印机偏移</div>
+        <div class="now-foot">
+          <div class="stepper"><button>−</button><b>0.5</b><span>h</span><button>+</button></div>
+          <span class="h" style="font-size:8.5px;color:#8a8377;font-family:var(--mono)">计划 2.0h</span>
+          <button class="btn" style="margin-left:auto">写回</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="listh">今天排的 <span>3 条 · 点行内数字直接改</span></div>
+    <div class="tl">
+      <div class="tl-row"><i class="stripe def"></i><span class="k">BUG-2852</span><span class="t">报表导出文件名乱码</span><span class="h">1.5 / 1.5</span><span class="state ok">已登</span></div>
+      <div class="tl-row"><i class="stripe task"></i><span class="k">TASK-1160</span><span class="t">工时看板原型评审材料</span><span class="h">1.5 / 1.0</span><span class="state over">超 0.5</span></div>
+      <div class="tl-row"><i class="stripe def"></i><span class="k">BUG-2853</span><span class="t">质检单打印错位</span><span class="h">0.5 / 2.0</span><span class="state live">在做</span></div>
+    </div>
+
+    <div class="dgrid">
+      <div class="tray">
+        <h4>待恢复 <em>2</em></h4>
+        <div class="res">
+          <div class="res-l"><i class="stripe def"></i><span class="k">BUG-2819</span><span class="t">缺陷趋势图数据缺失</span></div>
+          <div class="next">↳ 复现「近 7 天」空数据，先看时区参数</div>
+        </div>
+        <div class="res">
+          <div class="res-l"><i class="stripe task"></i><span class="k">TASK-1133</span><span class="t">需求变更流程评审</span></div>
+          <div class="next">↳ 只差评审结论，找王工确认</div>
+        </div>
+      </div>
+      <div class="tray">
+        <h4>缓冲 <span>本周</span><em>余 6.5h</em></h4>
+        <div class="buf-fig">还接得住 <b>1</b> 个半天插单</div>
+        <button class="btn solid w-full" data-jump="#s-int">接一个插单</button>
+        <div class="fine">系统先算级别，你只改结论；顶掉的事进待恢复</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 收口 -->
+<section id="s-close">
+  <div class="cap"><b>③ 收口 · 写回</b><span>把「登记工时」变成一天结束时的对账，而不是随时记得按保存</span></div>
+  <div class="app">
+    <div class="bar">
+      <div class="brand"><i>A</i>AITOP 工时</div>
+      <div class="tabs"><span>今天</span><span>本周</span><span class="on">收口</span><span>复盘</span></div>
+      <div class="r"><span class="chip">单条 ≤12h · 1 位小数 · 不能填未来</span></div>
+    </div>
+
+    <div class="whead">
+      <div>
+        <div class="wtitle">收口 <span class="mono dim">12/11 周五</span></div>
+        <div class="wsub">先把今天的账对平，再关电脑</div>
+      </div>
+      <div class="budget">
+        <div><b>3.5</b><span class="unit">h</span></div>
+        <div class="budget-l">还没写回 AITOP<br><span>本地已登 3.5h</span></div>
+      </div>
+    </div>
+
+    <div class="close">
+      <div class="tbl">
+        <div class="th"><span>事项</span><span>计划</span><span>本地</span><span>AITOP</span><span>差额</span><span>操作</span></div>
+        <div class="tr">
+          <div class="who"><i class="stripe def"></i><span class="k">BUG-2852</span><span class="t">报表导出文件名乱码</span></div>
+          <span class="n">1.5</span><span class="n">1.5</span><span class="n">0</span><span class="gap">1.5</span>
+          <button class="mini">写回</button>
+        </div>
+        <div class="tr">
+          <div class="who"><i class="stripe task"></i><span class="k">TASK-1160</span><span class="t">工时看板原型评审材料</span></div>
+          <span class="n">1.0</span><span class="n">1.5</span><span class="n">0</span><span class="gap">1.5</span>
+          <button class="mini">写回</button>
+        </div>
+        <div class="tr">
+          <div class="who"><i class="stripe def"></i><span class="k">BUG-2853</span><span class="t">质检单打印错位</span></div>
+          <span class="n">2.0</span><span class="n">0.5</span><span class="n">0</span><span class="gap">0.5</span>
+          <button class="mini">写回</button>
+        </div>
+        <div class="tf"><span>合计</span><span class="n">4.5</span><span class="n">3.5</span><span class="n">0</span><span class="n bad">3.5</span><span></span></div>
+      </div>
+      <div class="side">
+        <div class="tray">
+          <h4>顺延 <em>1</em></h4>
+          <div class="res">
+            <div class="res-l"><i class="stripe def"></i><span class="k">BUG-2853</span><span class="t">质检单打印错位</span></div>
+            <div class="next">↳ 剩 1.5h，明早 09:30 继续</div>
+          </div>
+        </div>
+        <button class="btn solid lg w-full">全部写回 · 3 条 3.5h</button>
+        <div class="fine">写回后立刻回读核对，不合规会被拦下说明原因</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 插单 -->
+<section id="s-int">
+  <div class="cap"><b>④ 插单 · 分诊</b><span>不再填五道判断题：系统先算级，你只改结论、选时间从哪来</span></div>
+  <div class="app">
+    <div class="bar">
+      <div class="brand"><i>A</i>AITOP 工时</div>
+      <div class="tabs"><span class="on">今天</span><span>本周</span><span>收口</span><span>复盘</span></div>
+      <div class="r"><span class="kbd">Esc 取消</span></div>
+    </div>
+    <div class="sb">
+      <div class="sb-h">
+        <div>
+          <div class="wtitle">插单</div>
+          <div class="wsub">只问两件事：它多急、时间从哪来</div>
+        </div>
+        <button class="btn ghost">取消</button>
+      </div>
+
+      <div class="incoming">
+        <span class="k">BUG-2861</span>
+        <span class="t">对账单导出金额四舍五入错误</span>
+        <span class="chip">缺陷 · 严重</span>
+        <span class="chip">客户现场</span>
+      </div>
+
+      <div class="triage">
+        <span class="score">系统判定 <b>P1 · 62 分</b></span>
+        <span class="mut">严重度高 · 今天截止 · 只有你能改</span>
+      </div>
+
+      <div class="pris">
+        <button class="pri">P0</button>
+        <button class="pri on">P1</button>
+        <button class="pri">P2</button>
+        <button class="pri">P3</button>
+        <span class="fine">改级别记为例外，复盘时能看到你在哪类事上让过步</span>
+      </div>
+
+      <div class="bump">
+        <label>时间从哪来</label>
+        <div class="opt on"><span class="radio"></span>用缓冲 <b>1.5h</b><span class="mut">本周缓冲 6.5h → 5.0h</span><span class="chip ok">推荐</span></div>
+        <div class="opt"><span class="radio"></span>顶掉 BUG-2853 质检单打印错位<span class="mut">在做 · 剩 1.5h</span></div>
+        <div class="opt"><span class="radio"></span>顶掉 TASK-1160 工时看板原型评审材料<span class="mut">已登 1.5h</span></div>
+      </div>
+
+      <div class="field">
+        <label>回来先做什么</label>
+        <div class="inp off">顶掉时才需要：写一句停在哪、下一步做什么</div>
+      </div>
+
+      <div class="sb-f">
+        <div class="fine">用缓冲不顶人；顶人则自动进「待恢复」，明早 09:30 排回</div>
+        <button class="btn solid">确认插单 · P1</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script>
+(function () {
+  var map = { '今天': '#s-today', '本周': '#s-week', '收口': '#s-close' };
+  var tip = null, timer = null;
+  function toast(msg) {
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#17160f;color:#fff;' +
+        'font-size:12px;padding:7px 12px;border-radius:7px;opacity:0;transition:opacity .18s;pointer-events:none;z-index:9';
+      document.body.appendChild(tip);
+    }
+    tip.textContent = msg;
+    tip.style.opacity = '1';
+    clearTimeout(timer);
+    timer = setTimeout(function () { tip.style.opacity = '0'; }, 2000);
+  }
+  document.querySelectorAll('.tabs span').forEach(function (t) {
+    t.style.cursor = 'pointer';
+    t.addEventListener('click', function () {
+      var label = (t.textContent || '').trim();
+      var sel = map[label];
+      if (!sel) { toast('复盘页这次没画，落码时一起补'); return; }
+      t.parentNode.querySelectorAll('span').forEach(function (x) { x.classList.toggle('on', x === t); });
+      var el = document.querySelector(sel);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  document.querySelectorAll('[data-jump]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.querySelector(b.getAttribute('data-jump'));
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+})();
+</script>
+</body>
+</html>

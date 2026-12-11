@@ -1,0 +1,191 @@
+<script lang="ts" setup>
+import { computed, ref, watch } from 'vue';
+import {
+  Badge,
+  Button,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogRoot,
+  DialogTitle,
+  Empty,
+  RadioGroupIndicator,
+  RadioGroupItem,
+  RadioGroupRoot,
+  Skeleton,
+} from '@/components/ui';
+import type { AitopItem } from '@/types/aitop';
+import { checkTransitions, fetchItemWorkflow } from '@/services/aitop/source';
+import { toTransitionOptions, transitionsFrom, type TransitionOption } from '@/services/aitop/transition';
+
+const props = defineProps<{
+  open: boolean;
+  item: AitopItem | null;
+  /** 写回工时要求的状态：能扭到它的流转标成「解锁写回」 */
+  requiredStatus?: string;
+  running?: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:open', value: boolean): void;
+  (e: 'confirm', payload: { workflowId: string; option: TransitionOption }): void;
+  (e: 'open-aitop'): void;
+}>();
+
+const loading = ref(false);
+const error = ref('');
+const workflowId = ref('');
+const options = ref<TransitionOption[]>([]);
+const picked = ref('');
+
+const pickedOption = computed(() => options.value.find((o) => o.id === picked.value) ?? null);
+
+async function load() {
+  const item = props.item;
+  options.value = [];
+  picked.value = '';
+  workflowId.value = '';
+  error.value = '';
+  if (!item) return;
+  if (!item.statusId) {
+    error.value = '没取到当前状态 ID，刷新看板后再试';
+    return;
+  }
+
+  loading.value = true;
+  const wf = await fetchItemWorkflow(item.objectId);
+  if (!wf.ok || !wf.workflow) {
+    error.value = wf.error ?? '取工作流失败';
+    loading.value = false;
+    return;
+  }
+  workflowId.value = wf.workflow.objectId;
+
+  const mine = transitionsFrom(wf.workflow, item.statusId);
+  const check = await checkTransitions(
+    mine.map((t) => ({ itemId: item.objectId, workflowId: wf.workflow!.objectId, transitionId: t.id })),
+  );
+  options.value = toTransitionOptions(wf.workflow, item.statusId, check.results ?? {}, item.objectId);
+
+  const best =
+    options.value.find((o) => o.runnable && o.targetName === props.requiredStatus) ??
+    options.value.find((o) => o.runnable);
+  picked.value = best?.id ?? '';
+  loading.value = false;
+}
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) void load();
+  },
+);
+
+function submit() {
+  const option = pickedOption.value;
+  if (!option?.runnable || !workflowId.value) return;
+  emit('confirm', { workflowId: workflowId.value, option });
+}
+</script>
+
+<template>
+  <DialogRoot :open="open" @update:open="emit('update:open', $event)">
+    <DialogContent
+      class="!flex !max-h-[min(600px,calc(100vh-2rem))] !w-[min(520px,calc(100vw-2rem))] !max-w-none !flex-col !gap-0 !overflow-hidden !border-slate-200 !bg-white !p-0 dark:!border-[#292556] dark:!bg-[#151230]"
+    >
+      <header class="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-4 pt-3.5 pb-2.5 dark:border-[#25204d]">
+        <div class="min-w-0">
+          <DialogTitle class="text-sm font-semibold">扭转状态</DialogTitle>
+          <DialogDescription class="mt-0.5 text-[11px] opacity-60">
+            只能选工作流里从当前状态出发的流转；确认后状态立刻写回 AITOP。
+          </DialogDescription>
+        </div>
+        <DialogClose as-child>
+          <Button variant="ghost" size="icon-sm" icon="i-lucide-x" />
+        </DialogClose>
+      </header>
+
+      <div class="flex-1 overflow-y-auto px-4 py-3">
+        <div v-if="item" class="qoder-sub px-3 py-2">
+          <div class="font-mono text-[11px] opacity-60">{{ item.key }} · {{ item.itemType }}</div>
+          <div class="truncate text-xs font-medium">{{ item.name || item.key }}</div>
+          <div class="mt-1 text-[11px] opacity-60">
+            当前「{{ item.status }}」
+            <template v-if="requiredStatus"> · 写回工时要求「{{ requiredStatus }}」</template>
+          </div>
+        </div>
+
+        <div v-if="loading" class="mt-2 flex flex-col gap-2">
+          <Skeleton class="h-14 w-full" />
+          <Skeleton class="h-14 w-full" />
+        </div>
+
+        <p v-else-if="error" class="mt-2 text-xs text-rose-600 dark:text-rose-400">{{ error }}</p>
+
+        <RadioGroupRoot v-else-if="options.length" v-model="picked" class="mt-2 !gap-1.5">
+          <label
+            v-for="o in options"
+            :key="o.id"
+            class="flex items-start gap-2 rounded-xl border px-2.5 py-2 transition-colors"
+            :class="[
+              o.runnable ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+              picked === o.id
+                ? 'border-indigo-500 bg-indigo-500/[0.06]'
+                : 'border-slate-200 hover:bg-slate-50 dark:border-[#292556] dark:hover:bg-white/[0.04]',
+            ]"
+          >
+            <RadioGroupItem
+              :value="o.id"
+              :disabled="!o.runnable"
+              class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black/25 bg-white data-[state=checked]:border-indigo-500 data-[state=checked]:bg-indigo-500 dark:border-white/30 dark:bg-zinc-800"
+            >
+              <RadioGroupIndicator class="h-1.5 w-1.5 rounded-full bg-white" />
+            </RadioGroupItem>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-medium">{{ o.name }}</span>
+                <i class="i-lucide-arrow-right text-[11px] opacity-40" />
+                <span class="text-xs">{{ o.targetName }}</span>
+                <Badge
+                  v-if="requiredStatus && o.targetName === requiredStatus"
+                  variant="success"
+                  class="!px-1.5 !py-0 !text-[10px]"
+                >
+                  解锁写回
+                </Badge>
+              </div>
+              <p v-if="!o.runnable && o.reason" class="mt-0.5 text-[11px] text-amber-600 dark:text-amber-400">
+                {{ o.reason }}
+              </p>
+            </div>
+          </label>
+        </RadioGroupRoot>
+
+        <Empty
+          v-else
+          class="mt-2"
+          icon="i-lucide-git-branch"
+          title="当前状态没有可走的流转"
+          description="要么已经到头，要么流转条件不归你；回 AITOP 页面里看工作流"
+        >
+          <Button variant="secondary" size="sm" icon="i-lucide-external-link" @click="emit('open-aitop')">
+            打开 AITOP
+          </Button>
+        </Empty>
+      </div>
+
+      <footer class="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 dark:border-[#25204d]">
+        <Button variant="ghost" size="sm" @click="emit('update:open', false)">取消</Button>
+        <Button
+          variant="primary"
+          size="sm"
+          icon="i-lucide-git-branch"
+          :disabled="!pickedOption?.runnable || running"
+          @click="submit"
+        >
+          {{ running ? '扭转中…' : '确认扭转' }}
+        </Button>
+      </footer>
+    </DialogContent>
+  </DialogRoot>
+</template>

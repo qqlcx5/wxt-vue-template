@@ -1,4 +1,9 @@
 <script lang="ts" setup>
+import { computed } from 'vue';
+import { useDark } from '@vueuse/core';
+import { Card } from '@/components/ui';
+import { chartPalette } from '../palette';
+
 export interface RingItem {
   label: string;
   value: number;
@@ -10,35 +15,35 @@ export interface RingItem {
 
 defineProps<{ rings: RingItem[] }>();
 
+const isDark = useDark({ initialValue: 'light' });
+const palette = computed(() => chartPalette(isDark.value));
+
 const R = 26;
 const C = 2 * Math.PI * R;
 
-const TONE_STROKE = {
-  ok: '#34c759',
-  warn: '#ff9500',
-  bad: '#ff3b30',
-} as const;
-
 const pct = (r: RingItem) => (r.max > 0 ? Math.min(100, Math.max(0, (r.value / r.max) * 100)) : 0);
 const dash = (r: RingItem) => `${(pct(r) / 100) * C} ${C}`;
+const strokeOf = (tone: RingItem['tone']) =>
+  tone === 'bad' ? palette.value.bad : tone === 'warn' ? palette.value.warn : palette.value.ok;
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-    <div
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <Card
       v-for="r in rings"
       :key="r.label"
-      class="flex flex-col items-center gap-1.5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.04] p-3"
+      class="!rounded-xl !border-slate-200 !p-2.5 !shadow-none dark:!border-[#292556] dark:!bg-[#171433]"
+      content-class="flex flex-col items-center gap-1.5"
     >
       <div class="relative h-16 w-16">
         <svg viewBox="0 0 64 64" class="h-full w-full -rotate-90">
-          <circle cx="32" cy="32" :r="R" fill="none" class="stroke-black/[0.08] dark:stroke-white/10" stroke-width="6" />
+          <circle cx="32" cy="32" :r="R" fill="none" class="stroke-slate-200 dark:stroke-[#25204d]" stroke-width="6" />
           <circle
             cx="32"
             cy="32"
             :r="R"
             fill="none"
-            :stroke="TONE_STROKE[r.tone]"
+            :stroke="strokeOf(r.tone)"
             stroke-width="6"
             stroke-linecap="round"
             :stroke-dasharray="dash(r)"
@@ -50,10 +55,10 @@ const dash = (r: RingItem) => `${(pct(r) / 100) * C} ${C}`;
       </div>
 
       <div class="text-center">
-        <div class="text-[11px] text-neutral-500">{{ r.label }}</div>
+        <div class="text-[11px] opacity-60">{{ r.label }}</div>
         <div class="font-mono text-xs font-semibold">{{ r.value }}{{ r.unit ?? '' }} / {{ r.max }}{{ r.unit ?? '' }}</div>
-        <div v-if="r.hint" class="mt-0.5 text-[10px] text-neutral-400">{{ r.hint }}</div>
+        <div v-if="r.hint" class="mt-0.5 text-[10px] opacity-55">{{ r.hint }}</div>
       </div>
-    </div>
+    </Card>
   </div>
 </template>

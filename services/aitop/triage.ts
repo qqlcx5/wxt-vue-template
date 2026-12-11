@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import type { AitopItem, PlanEntry, Priority, TriageAnswers } from '@/types/aitop';
 import { isDefect } from './plan';
 
@@ -44,10 +43,9 @@ export interface RankedCandidate {
   reasons: string[];
 }
 
-/** 顶掉谁：延迟成本最低的排最前，被顶过多次的受保护 */
+/** 顶掉谁：延迟成本最低的排最前，严重缺陷和被顶过多次的受保护 */
 export function rankCandidates(
   candidates: Array<{ item: AitopItem; entry: PlanEntry }>,
-  todayStr: string,
 ): RankedCandidate[] {
   return candidates
     .map(({ item, entry }) => {
@@ -58,13 +56,6 @@ export function rankCandidates(
       if (isDefect(item) && /致命|严重/.test(item.severity ?? '')) {
         cost += 2;
         reasons.push('严重缺陷');
-      }
-      if (item.planEnd) {
-        const days = dayjs(item.planEnd).diff(dayjs(todayStr), 'day');
-        if (days <= 3) {
-          cost += 2;
-          reasons.push(days <= 0 ? '已到期' : `${days} 天后到期`);
-        }
       }
       if (entry.bumpedCount > 0) {
         cost += entry.bumpedCount * 1.5;

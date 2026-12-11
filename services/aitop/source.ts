@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { AitopBlock, AitopItem, AitopManHour, AitopSession } from '@/types/aitop';
+import type { AitopBlock, AitopItem, AitopManHour, AitopSession, AitopWorkflow } from '@/types/aitop';
 import { normalizeItem } from './items';
 
 const SESSION_KEY = 'aitop_session';
@@ -9,6 +9,10 @@ const AITOP_ORIGIN = 'https://aitop.anta.com';
 const SEARCH_URL = `${AITOP_ORIGIN}/api/team/parse/api/search`;
 const manHoursUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/man-hours/items/${objectId}`;
 const MAN_HOURS_RECORD_URL = `${AITOP_ORIGIN}/api/team/parse/api/man-hours/record`;
+const itemWorkflowUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/workflows/item/${objectId}`;
+const CHECK_TRANSITION_URL = `${AITOP_ORIGIN}/api/team/parse/api/workflows/checkTransition`;
+/** 状态流转走 Parse 云函数，不是 REST 封装接口 */
+const TRANSITION_FN_URL = `${AITOP_ORIGIN}/api/team/parse/functions/transition`;
 const AITOP_TAB_PATTERN = `${AITOP_ORIGIN}/*`;
 const PAGE_SIZE = 200;
 const MAX_PAGES = 10;
@@ -64,9 +68,16 @@ export async function saveSettings(next: BoardSettings): Promise<void> {
 
 export function buildBlocks(s: BoardSettings): AitopBlock[] {
   const scope = `(所属空间 = '${s.workspaceName}')`;
+  const mine = (field: string) => `('${field}' in ["${s.jobNum}"])`;
   return [
-    { id: 'repair', label: '我修的缺陷', role: 'repair', iql: `('修复人' in ["${s.jobNum}"]) and ${scope}` },
-    { id: 'owner', label: '我负责的事项', role: 'owner', iql: `('负责人' in ["${s.jobNum}"]) and ${scope}` },
+    // 缺陷只认修复人；任务/事务认开发负责人与事务负责人，不看「负责人」
+    { id: 'repair', label: '我修的缺陷', role: 'repair', iql: `${mine('修复人')} and ${scope}` },
+    {
+      id: 'owner',
+      label: '我负责的事项',
+      role: 'owner',
+      iql: `(${mine('开发负责人')} or ${mine('事务负责人')}) and ${scope}`,
+    },
   ];
 }
 
@@ -268,4 +279,58 @@ export async function saveManHours(input: SaveManHoursInput): Promise<{ ok: bool
     return { ok: false, error: body?.error ?? body?.message ?? res.error ?? `HTTP ${res.status}` };
   }
   return { ok: true };
+}
+
+const errorOf = (res: FetchResult): string => {
+  const body = res.json as { error?: string; message?: string } | undefined;
+  return body?.error ?? body?.message ?? res.error ?? `HTTP ${res.status}`;
+};
+
+/** 事项所属工作流：nodes 是状态，transitions 是允许的流转 */
+export async function fetchItemWorkflow(
+  objectId: string,
+): Promise<{ ok: boolean; workflow?: AitopWorkflow; error?: string }> {
+  const res = await send(itemWorkflowUrl(objectId), 'GET');
+  if (!res.ok || !res.json || typeof res.json !== 'object') return { ok: false, error: errorOf(res) };
+  const workflow = res.json as AitopWorkflow;
+  if (!workflow.objectId || !Array.isArray(workflow.transitions)) {
+    return { ok: false, error: '工作流结构不对（登录态可能已过期）' };
+  }
+  return { ok: true, workflow };
+}
+
+export interface TransitionCheckInput {
+  itemId: string;
+  workflowId: string;
+  transitionId: string;
+}
+
+/** 平台批量校验这些流转现在能不能点：返回 `{ itemId$workflowId$transitionId: { result, message } }` */
+export async function checkTransitions(
+  list: TransitionCheckInput[],
+): Promise<{ ok: boolean; results?: Record<string, { result?: boolean; message?: string }>; error?: string }> {
+  if (!list.length) return { ok: true, results: {} };
+  const res = await send(CHECK_TRANSITION_URL, 'POST', JSON.stringify({ itemWorkflowTransitionList: list }));
+  if (!res.ok || !res.json || typeof res.json !== 'object') return { ok: false, error: errorOf(res) };
+  return { ok: true, results: res.json as Record<string, { result?: boolean; message?: string }> };
+}
+
+export interface RunTransitionInput {
+  itemId: string;
+  workflowId: string;
+  /** 当前状态 objectId */
+  currentState: string;
+  /** 流转名，例如「进入处理」 */
+  transition: string;
+}
+
+/** 执行状态流转：与 AITOP 页面同一个 Parse 云函数，成功后返回事项的新状态 */
+export async function runItemTransition(
+  input: RunTransitionInput,
+): Promise<{ ok: boolean; status?: { objectId?: string; name?: string; type?: string }; error?: string }> {
+  const res = await send(TRANSITION_FN_URL, 'POST', JSON.stringify(input));
+  if (!res.ok) return { ok: false, error: errorOf(res) };
+  const result = (res.json as { result?: { status?: { objectId?: string; name?: string; type?: string } } } | undefined)
+    ?.result;
+  return { ok: true, status: result?.status };
 }

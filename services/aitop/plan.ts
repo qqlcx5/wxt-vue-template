@@ -9,31 +9,27 @@ import type {
   Priority,
   TriageAnswers,
 } from '@/types/aitop';
+import { GOAL } from './goal';
 
 const STATE_KEY = 'aitop-board-state-v1';
 
-/** 规则来源：关键链缓冲、Little's Law、急诊分诊、Yesterday's Weather */
+/** 只留还在用的规则：并行上限、被顶升级、补记新鲜度 */
 export const RULES = {
-  dayHours: 8,
-  plannableHours: 6,
-  bufferHours: 2,
   wipTask: 2,
   wipDefect: 1,
-  weeklyGuardRatio: 1.3,
   baselineWeeks: 4,
-  /** 每天插单令牌：令牌从缓冲里扣，用完只能拒绝 */
-  interruptTokensPerDay: 2,
   /** 本地登记超过这个天数还没写回 AITOP，就标成低置信补记 */
   reconcileFreshDays: 1,
-  /** 小于这个工时的碎片不值得单独立一条 */
-  fragmentHours: 0.25,
+  /** 被顶这么多次、或被顶超过这么多天还没恢复，就要升级处理 */
+  bumpEscalateCount: 2,
+  bumpEscalateDays: 3,
 };
 
 const DEFAULT_STATE: BoardState = {
   plan: {},
   logs: {},
-  capacity: { dayHours: RULES.dayHours, bufferHours: RULES.bufferHours },
   interrupts: [],
+  restDays: [],
 };
 
 export function loadState(): BoardState {
@@ -44,8 +40,8 @@ export function loadState(): BoardState {
     return {
       plan: parsed.plan ?? {},
       logs: parsed.logs ?? {},
-      capacity: { ...DEFAULT_STATE.capacity, ...(parsed.capacity ?? {}) },
       interrupts: parsed.interrupts ?? [],
+      restDays: parsed.restDays ?? [],
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -90,6 +86,15 @@ export const isDefect = (item: AitopItem): boolean => item.itemType.includes('�
 
 export const isClosed = (item: AitopItem): boolean => /已完成|已关闭|已处理/.test(item.status);
 
+/** 休息日 / 请假：当天不排活 */
+export const isRestDay = (state: BoardState, date: string): boolean => state.restDays.includes(date);
+
+export function toggleRestDay(state: BoardState, date: string): void {
+  const i = state.restDays.indexOf(date);
+  if (i >= 0) state.restDays.splice(i, 1);
+  else state.restDays.push(date);
+}
+
 export function aitopLoggedOn(items: AitopItem[], date: string): number {
   let sum = 0;
   for (const item of items) {
@@ -111,29 +116,36 @@ export interface DayLoad {
   planned: number;
   localLogged: number;
   aitopLogged: number;
+  /** 当天的 8h 目标 */
   plannable: number;
+  /** 8h 之上还能吃多少弹性（到 10h 为止） */
   buffer: number;
+  /** 超 10h 软上限 */
   over: boolean;
+  /** 8–10h：在吃弹性 */
+  stretch: boolean;
 }
 
 export function dayLoad(state: BoardState, items: AitopItem[], date: string): DayLoad {
-  // 被顶到「待恢复」的条目已让出当天容量，不计入
+  // 被顶到「待恢复」的条目已让出当天，不计入
   const planned = Object.values(state.plan)
     .filter((p) => p.date === date && p.lane !== 'resume')
     .reduce((a, p) => a + p.appetite, 0);
-  const plannable = state.capacity.dayHours - state.capacity.bufferHours;
+  const rest = isRestDay(state, date);
+  const plannable = rest ? 0 : GOAL.dailyHours;
   return {
     date,
     planned,
     localLogged: localLoggedOn(state, date),
     aitopLogged: aitopLoggedOn(items, date),
     plannable,
-    buffer: state.capacity.bufferHours,
-    over: planned > plannable,
+    buffer: rest ? 0 : GOAL.dailyMax - GOAL.dailyHours,
+    over: !rest && planned > GOAL.dailyMax,
+    stretch: !rest && planned > GOAL.dailyHours && planned <= GOAL.dailyMax,
   };
 }
 
-/** Yesterday's Weather：近 N 周实际填报工时的中位数，作为可承载基线 */
+/** 近 N 周实际填报工时的中位数，作为吞吐基线 */
 export function baselineWeeklyHours(items: AitopItem[], weeks = RULES.baselineWeeks): number {
   const buckets = new Map<string, number>();
   const from = dayjs().subtract(weeks * 7, 'day');
@@ -246,7 +258,7 @@ export function interrupt(
   incoming: { objectId: string; date: string; appetite: number; priority: Priority },
   bumpedObjectId: string,
   nextStep: string,
-  extra: { triage?: TriageAnswers; score?: number; overrode?: boolean; handoff?: Handoff } = {},
+  extra: { triage?: TriageAnswers; score?: number; handoff?: Handoff } = {},
 ): void {
   const bumped = state.plan[bumpedObjectId];
   if (bumped) {
@@ -281,7 +293,7 @@ export function interrupt(
       deferrable: false,
     },
     score: extra.score ?? 0,
-    overrode: extra.overrode ?? false,
+    overrode: false,
   };
   state.interrupts.push(record);
 }
@@ -290,69 +302,7 @@ export function interruptsOn(state: BoardState, date: string): InterruptRecord[]
   return state.interrupts.filter((r) => r.date === date);
 }
 
-/** 今天还剩几个插单令牌 */
-export function tokensLeft(state: BoardState, date: string): number {
-  return Math.max(0, RULES.interruptTokensPerDay - interruptsOn(state, date).length);
-}
-
 const round1 = (v: number): number => Math.round(v * 10) / 10;
-const isWeekend = (date: string): boolean => [0, 6].includes(dayjs(date).day());
-
-/** 缓冲消耗 = 插单占用 + 当天超排量 */
-export function bufferConsumed(state: BoardState, items: AitopItem[], date: string): number {
-  const load = dayLoad(state, items, date);
-  const byInterrupts = interruptsOn(state, date).reduce((a, r) => a + r.appetite, 0);
-  return round1(byInterrupts + Math.max(0, load.planned - load.plannable));
-}
-
-export function bufferTotal(state: BoardState, days: string[]): number {
-  return state.capacity.bufferHours * days.filter((d) => !isWeekend(d)).length;
-}
-
-export type Zone = 'green' | 'yellow' | 'red';
-
-export interface FeverPoint {
-  date: string;
-  shortDate: string;
-  /** 本周已过比例 */
-  progress: number;
-  /** 缓冲已消耗比例 */
-  consumed: number;
-  zone: Zone;
-  isToday: boolean;
-}
-
-/** 关键链 fever chart 的三色区：消耗远快于进度就是红区 */
-export function feverZone(progress: number, consumed: number): Zone {
-  const diff = consumed - progress;
-  if (diff > 0.4) return 'red';
-  if (diff > 0.15) return 'yellow';
-  return 'green';
-}
-
-export function feverSeries(state: BoardState, items: AitopItem[], days: string[]): FeverPoint[] {
-  const total = bufferTotal(state, days);
-  const workdays = days.filter((d) => !isWeekend(d));
-  const now = today();
-  const points: FeverPoint[] = [];
-  let cumulative = 0;
-  for (const date of days) {
-    if (date > now) break;
-    cumulative += bufferConsumed(state, items, date);
-    const elapsed = workdays.filter((w) => w <= date).length;
-    const progress = workdays.length ? elapsed / workdays.length : 0;
-    const consumed = total ? Math.min(1, cumulative / total) : 0;
-    points.push({
-      date,
-      shortDate: dayjs(date).format('MM-DD'),
-      progress,
-      consumed,
-      zone: feverZone(progress, consumed),
-      isToday: date === now,
-    });
-  }
-  return points;
-}
 
 export interface WeekPoint {
   weekStart: string;
@@ -361,7 +311,6 @@ export interface WeekPoint {
   aitop: number;
   local: number;
   interrupts: number;
-  buffer: number;
 }
 
 export function weekSeries(
@@ -380,7 +329,6 @@ export function weekSeries(
       aitop: round1(days.reduce((s, d) => s + aitopLoggedOn(items, d), 0)),
       local: round1(days.reduce((s, d) => s + localLoggedOn(state, d), 0)),
       interrupts: state.interrupts.filter((r) => days.includes(r.date)).length,
-      buffer: round1(days.reduce((s, d) => s + bufferConsumed(state, items, d), 0)),
     });
   }
   return out;
@@ -391,11 +339,11 @@ export interface ReviewStats {
   planDeviation: number | null;
   interruptsThisWeek: number;
   interruptsAvg: number;
-  /** 本周缓冲被耗尽的天数 */
-  exhaustedDays: number;
+  /** 本周排超 10h 软上限的天数 */
+  overMaxDays: number;
 }
 
-/** 每周只复盘三个数：计划偏差、插单次数、缓冲耗尽天数 */
+/** 每周只复盘三个数：计划偏差、插单次数、超 10h 的天数 */
 export function reviewStats(state: BoardState, items: AitopItem[], anchor: string): ReviewStats {
   const series = weekSeries(state, items, anchor, 4);
   const withPlan = series.filter((w) => w.planned > 0);
@@ -403,15 +351,12 @@ export function reviewStats(state: BoardState, items: AitopItem[], anchor: strin
     ? withPlan.reduce((s, w) => s + (w.aitop - w.planned) / w.planned, 0) / withPlan.length
     : null;
   const current = series[series.length - 1];
-  const days = weekDays(anchor);
   const now = today();
   return {
     planDeviation: planDeviation === null ? null : Math.round(planDeviation * 100) / 100,
     interruptsThisWeek: current?.interrupts ?? 0,
     interruptsAvg: round1(series.reduce((s, w) => s + w.interrupts, 0) / Math.max(1, series.length)),
-    exhaustedDays: days.filter(
-      (d) => d <= now && bufferConsumed(state, items, d) >= state.capacity.bufferHours,
-    ).length,
+    overMaxDays: weekDays(anchor).filter((d) => d <= now && dayLoad(state, items, d).over).length,
   };
 }
 
@@ -453,14 +398,6 @@ export function reconciliation(state: BoardState, items: AitopItem[]): Reconcile
     }
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date));
-}
-
-/** 用近 4 周实际填报的中位数反推「一天能排多少」，替代写死的 6h */
-export function suggestedPlannableHours(items: AitopItem[]): number {
-  const weekly = baselineWeeklyHours(items);
-  if (!weekly) return RULES.plannableHours;
-  const daily = weekly / 5;
-  return Math.min(RULES.dayHours, Math.max(4, Math.round(daily * 2) / 2));
 }
 
 export interface HeatCell {
@@ -511,29 +448,52 @@ export function typeDistribution(items: AitopItem[], weeks = 4): TypeSlice[] {
     .sort((a, b) => b.hours - a.hours);
 }
 
-export interface BurnPoint {
-  date: string;
-  label: string;
-  /** 按工作日匀速消耗应剩多少 */
-  ideal: number;
-  /** 实际还剩多少；未来日期为 null */
-  actual: number | null;
+export interface PlanAlert {
+  objectId: string;
+  item: AitopItem;
+  entry: PlanEntry;
+  days: number;
 }
 
-/** 本周缓冲燃尽：理想线 vs 实际线 */
-export function bufferBurndown(state: BoardState, items: AitopItem[], days: string[]): BurnPoint[] {
-  const total = bufferTotal(state, days);
-  const workdays = days.filter((d) => !isWeekend(d));
-  const now = today();
-  let cumulative = 0;
-  return days.map((date) => {
-    const elapsed = workdays.filter((w) => w <= date).length;
-    const ideal = round1(total * (1 - (workdays.length ? elapsed / workdays.length : 0)));
-    let actual: number | null = null;
-    if (date <= now) {
-      cumulative += bufferConsumed(state, items, date);
-      actual = round1(Math.max(0, total - cumulative));
+const hasHoursOn = (state: BoardState, item: AitopItem, date: string, objectId: string): boolean =>
+  itemLoggedOn(item, date) > 0 || (state.logs[date]?.[objectId] ?? 0) > 0;
+
+/** 被顶升级：被顶次数太多或躺太久还没恢复 */
+export function bumpedAlerts(state: BoardState, items: AitopItem[], now = today()): PlanAlert[] {
+  const byId = new Map(items.map((i) => [i.objectId, i]));
+  const out: PlanAlert[] = [];
+  for (const [objectId, entry] of Object.entries(state.plan)) {
+    if (entry.lane !== 'resume') continue;
+    const item = byId.get(objectId);
+    if (!item || isClosed(item)) continue;
+    const days = entry.bumpedAt ? Math.max(0, dayjs(now).diff(dayjs(entry.bumpedAt), 'day')) : 0;
+    if (entry.bumpedCount >= RULES.bumpEscalateCount || days > RULES.bumpEscalateDays) {
+      out.push({ objectId, item, entry, days });
     }
-    return { date, label: dayjs(date).format('MM-DD'), ideal, actual };
-  });
+  }
+  return out.sort((a, b) => b.days - a.days);
+}
+
+/** 某天已排但完全没有工时登记的条目 —— 当天记最准，隔天补记会失真 */
+export function unloggedEntries(state: BoardState, items: AitopItem[], date = today()): PlanAlert[] {
+  const byId = new Map(items.map((i) => [i.objectId, i]));
+  const out: PlanAlert[] = [];
+  for (const [objectId, entry] of Object.entries(state.plan)) {
+    if (entry.date !== date || entry.lane === 'resume') continue;
+    const item = byId.get(objectId);
+    if (!item || isClosed(item) || hasHoursOn(state, item, date, objectId)) continue;
+    out.push({ objectId, item, entry, days: 0 });
+  }
+  return out;
+}
+
+/** 事项已经开了多少天：未关闭的算到现在，已关闭的按完成时刻封口 */
+export function itemAgeDays(item: AitopItem, now = today()): number | null {
+  const startRaw = item.actualStart || item.createdAt;
+  if (!startRaw) return null;
+  const from = dayjs(startRaw);
+  if (!from.isValid()) return null;
+  const to = isClosed(item) ? dayjs(item.actualEnd || item.updatedAt || now) : dayjs(now);
+  if (!to.isValid()) return null;
+  return Math.max(0, to.diff(from, 'day'));
 }

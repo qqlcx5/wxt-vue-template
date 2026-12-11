@@ -52,6 +52,8 @@ export function normalizeItem(row: Row, role: AitopRole): AitopItem {
     name: String(row.name ?? row.key ?? ''),
     itemType: nameOf(row.itemType) ?? '未知',
     status: nameOf(row.status) ?? '未知',
+    statusId: isObj(row.status) ? (row.status.objectId as string | undefined) : undefined,
+    statusType: isObj(row.status) ? (row.status.type as string | undefined) : undefined,
     createdAt: typeof row.createdAt === 'string' ? row.createdAt : undefined,
     updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt : undefined,
     role,

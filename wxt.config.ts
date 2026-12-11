@@ -10,6 +10,12 @@ mkdirSync(chromeProfileDir, { recursive: true });
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   modules: ['@wxt-dev/module-vue', '@wxt-dev/unocss'],
+  dev: {
+    server: {
+      port: 3100,
+      origin: 'http://localhost:3100',
+    },
+  },
   unocss: {
     excludeEntrypoints: ['background'],
   },

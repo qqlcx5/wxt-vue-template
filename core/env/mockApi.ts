@@ -2,7 +2,7 @@ import { isExtensionContext } from './detect';
 
 /**
  * 轻量级 Web 调试 Mock 层
- * 当在普通浏览器（如 http://localhost:3000/popup.html）打开页面且无 Chrome 插件宿主时生效
+ * 当在普通浏览器（如 http://localhost:3100/popup.html）打开页面且无 Chrome 插件宿主时生效
  * 极大提升前端开发者调试 Popup/Sidepanel/Options 时的 DX（支持标准 Vue DevTools）
  */
 

@@ -30,7 +30,12 @@ const TOOL = {
 // 标签块：与用户给的两条看板 URL 的 iql 一致
 const BLOCKS = [
   { id: 'repair', label: '我修的缺陷', role: 'repair', iql: `'修复人' in ["${JOB_NUM}"]` },
-  { id: 'owner', label: '我负责的事项', role: 'owner', iql: `'负责人' in ["${JOB_NUM}"]` },
+  {
+    id: 'owner',
+    label: '我负责的事项',
+    role: 'owner',
+    iql: `('开发负责人' in ["${JOB_NUM}"]) or ('事务负责人' in ["${JOB_NUM}"])`,
+  },
 ];
 
 // ---------- MCP 会话 ----------

@@ -40,6 +40,17 @@ export interface ReconcileItem extends ReconcileRow {
 
 const fail = (reason: string): WriteCheck => ({ ok: false, reason });
 
+/** 这个类型要写回工时必须处于哪个状态；类型本身不支持登记时返回 undefined */
+export function requiredStatus(item: AitopItem): string | undefined {
+  return TYPE_RULES.find((r) => item.itemTypeKey && r.typeKeys.includes(item.itemTypeKey))?.status;
+}
+
+/** 只差状态就能写回：这时给一条「扭转状态」的入口 */
+export function isStatusBlocked(item: AitopItem): boolean {
+  const need = requiredStatus(item);
+  return !!need && item.status !== need;
+}
+
 /** 接口不校验，规则全在这里拦：写出去就是正式工时 */
 export function checkWritable(item: AitopItem, jobNum: string, workDate: string, hours: number): WriteCheck {
   if (!item.itemTypeId) return fail('没取到事项类型 ID，无法登记');
