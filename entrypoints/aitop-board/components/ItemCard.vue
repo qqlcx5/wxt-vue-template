@@ -18,6 +18,8 @@ const props = defineProps<{
   statusBlocked?: boolean;
   /** 写回工时要求的状态名 */
   requiredStatus?: string;
+  /** 这条在待排期里的身份：排到了哪天、还是被顶掉了 */
+  planNote?: { text: string; warn?: boolean };
 }>();
 
 const emit = defineEmits<{
@@ -53,6 +55,13 @@ const severityVariant = computed(() =>
       </Badge>
       <Badge v-if="item.severity" :variant="severityVariant" class="!px-1.5 !py-0 !text-[10px]">
         {{ item.severity }}
+      </Badge>
+      <Badge
+        v-if="planNote"
+        :variant="planNote.warn ? 'warning' : 'secondary'"
+        class="!px-1.5 !py-0 !text-[10px]"
+      >
+        {{ planNote.text }}
       </Badge>
       <Tooltip v-if="age !== null" content="没有截止日期：只看每天排满 8h，这条早晚要清掉">
         <Badge variant="secondary" class="!px-1.5 !py-0 font-mono !text-[10px]">已开 {{ age }} 天</Badge>

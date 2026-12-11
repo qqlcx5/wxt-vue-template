@@ -66,6 +66,7 @@ body 里还要带：
 | GET | `/api/team/parse/api/workflows/item/{objectId}` | 某个事项绑定的工作流（节点 + 可用流转） | — | 已验证 |
 | POST | `/api/team/parse/api/workflows/checkTransition` | 批量校验「这些流转现在能不能点」 | — | 已验证 |
 | POST | `/api/team/parse/functions/transition` | **执行**状态流转（Parse 云函数） | — | 已验证 |
+| PUT | `/api/team/parse/api/v2/items/{objectId}` | 部分更新事项业务字段（body 是 `values`） | — | 已验证 |
 | GET | `/api/team/parse/api/permissions/current/{workspaceKey}` | 当前用户权限 | [10](./aitop-api/samples/10-permissions.json) | 已验证 |
 | GET | `/api/team/parse/api/workspaces/{workspaceKey}` | 空间详情（含类型层级） | [16](./aitop-api/samples/16-workspace.json) | 已验证 |
 | GET | `/api/team/parse/api/workspaces/{ws}/boards/{boardKey}` | 看板配置 + 视图 | [12](./aitop-api/samples/12-board.json) | 已验证 |
@@ -218,6 +219,8 @@ body 里还要带：
 | 明细为空但 `Completion_time = 1` | 1 | 明细拿不到 `[推断]` 可能只覆盖部分记录或他人填报 |
 
 结论：**事项级汇总用 `Completion_time`（一次搜索就拿到），按天分布只能逐事项取明细**。两者不一致时以 `Completion_time` 为准，明细当补充。
+
+⚠️ 登记工时**不会**回填 `Completion_time` `[已验证]`：对 application-148-1863 写 `PUT /man-hours/record`（2026-12-11，1 小时）后回读，`item.values.Completion_time` 仍是 `null`。「处理完成」流转要求它非空时，得用 6.11 直接写这个字段。
 
 ### 4.5 报表接口算不出每日工时 `[已验证]`
 
@@ -453,6 +456,39 @@ body 里还要带：
 - ⚠️ 这是**真实修改共享数据**的写操作，没有撤销；`checkTransition` 只是提示，最终仍以执行结果为准。
 - 事项处于「待处理」时登记工时会被平台规则拦，所以「把状态扭到处理中」是登工时的前置步骤。
 
+### 6.11 事项字段更新（写）`[已验证]`
+
+`PUT /api/team/parse/api/v2/items/{objectId}`
+
+```json
+{ "values": { "Actual_start_time": 1796981853189, "__screen_type": "view" } }
+```
+
+- body 的键是 **`values`**（不是 `fields`），字段用 schema key；`__screen_type` 必带，前端用 `"view"`（也见过 `edit`）。
+- 日期字段（`fieldType.dataType === "number"`）传**毫秒时间戳**；只传要改的字段即可，部分更新。
+- 成功返回 200 + 更新后的 `item`；写完建议再 `GET /api/team/parse/api/items/{objectId}` 回读 `item.values[key]` 确认落库。
+- ⚠️ 传 `{ itemType, fields }` 会被后端回 `未查询到事项`——MCP `update_item` 的文档与真实接口不一致，以这条为准。
+- ⚠️ 流转规则会要求「实际开始时间」等字段必填（`checkTransition` 预检却给 `enable: true`），所以执行流转前要先用这条把字段补上。
+
+### 6.12 流转的必填字段规则（缺陷工作流实测）`[已验证]`
+
+`checkTransition` 只校验**权限**（`ruleCombination`），不校验必填字段；必填是在**执行**时才拦的，报错形状固定：
+
+```json
+{ "code": 142, "error": "当前事项字段「解决方案」应该非空", "trace": "..." }
+```
+
+HTTP 400，一次只报一个字段，补完再试会报下一个。缺陷工作流（`7lIqQyVWc1`）两条流转的实测要求：
+
+| 流转 | 前置必填（都要非空） | 备注 |
+| --- | --- | --- |
+| 进入处理（待处理 → 处理中） | `Actual_start_time` | 缺了就用 6.11 补当前毫秒时间戳 |
+| 处理完成（处理中 → 已处理） | `solution`、`Actual_end_time`、`Completion_time` | 三个都是业务值，看板不该替用户编 |
+
+- `solution` 是下拉（`dataType: array`），值直接传选项文案，如 `["已解决"]`。
+- `Completion_time`（完成用时）是数字，字段本身 `required: false`，只有这条流转的规则要求它非空。
+- 流转成功后事项的 `status` 直接变，字段不会被平台自动补（`Actual_end_time` 不会自动写）。
+
 ---
 
 ## 7. 报表聚合接口
@@ -561,7 +597,7 @@ body 里还要带：
 
 - 工时明细是否只含当前用户、是否包含他人填报。
 - `man-hours/items/{id}` 的 `startDate / endDate` 是否真的过滤。
-- **写接口只验证了工时与状态流转**（见 4.2、6.10）：事项字段更新、评论、附件上传的写接口本次没探测。
+- **写接口已验证工时、状态流转、事项字段更新**（见 4.2、6.10、6.11）：评论、附件上传的写接口本次没探测。
 - 迭代（scrum）接口：抓到 `POST /api/team/app/ANTA/scrum/webhooks/webtrigger-scrum-item-search`，请求体 `{ workspaceKey, iql, agileBoardId, sprintLimit, fields, sessionToken }`，响应没验证。
 - 报表统计插件的图表配置：`GET /api/team/parse/api/chartGroups?workspaceId=` + `POST classes/Chart`（`where: { chartGroup }`）+ `GET /apps/api/v1/ANTA/application-148/apps/modules/chart`。
 - 其他空间 / 其他事项类型的字段定义可能不同（本次只覆盖 `application-148` 的缺陷与任务）。

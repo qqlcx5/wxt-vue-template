@@ -15,12 +15,17 @@ import {
 } from '@/components/ui';
 import type { AitopItem, BoardState, DayItem, Handoff, PlanEntry, Priority, TriageAnswers } from '@/types/aitop';
 import {
+  CACHE_TTL_MS,
+  fetchItemValue,
   fetchItems,
   fetchManHours,
+  loadCache,
   loadSettings,
   runItemTransition,
+  saveCache,
   saveManHours,
   saveSettings,
+  updateItemFields,
   type BoardSettings,
 } from '@/services/aitop/source';
 import {
@@ -71,6 +76,7 @@ import {
 import type { TransitionOption } from '@/services/aitop/transition';
 import AlertsBar from './components/AlertsBar.vue';
 import CapacityRings from './components/CapacityRings.vue';
+import DonePanel from './components/DonePanel.vue';
 import HandoffDialog from './components/HandoffDialog.vue';
 import HoursHeatmap from './components/HoursHeatmap.vue';
 import HoursTrendChart from './components/HoursTrendChart.vue';
@@ -107,6 +113,8 @@ const items = ref<AitopItem[]>([]);
 const source = ref<'page' | 'proxy' | 'none'>('none');
 const error = ref('');
 const loading = ref(false);
+/** 这次数据是什么时候抓的；缓存命中时沿用缓存的时间 */
+const syncedAt = ref(0);
 const hoursAvailable = ref(false);
 const anchor = ref(today());
 const selected = ref(today());
@@ -187,7 +195,7 @@ const weekLoads = computed<Record<string, DayLoad>>(() =>
   Object.fromEntries(days.value.map((d) => [d, dayLoad(state, items.value, d)])),
 );
 
-type Entry = { item: AitopItem; entry: PlanEntry };
+type Entry = { item: AitopItem; entry?: PlanEntry };
 
 /** 在办：名下待处理 + 处理中，这些必须做完；日期不限 */
 const openItems = computed(() => items.value.filter(isOpen));
@@ -205,25 +213,65 @@ const entriesByDay = computed<Record<string, Entry[]>>(() =>
 );
 
 const todayEntries = computed(() => laneEntries((e) => e.date === todayStr && e.lane !== 'resume'));
-const resumeEntries = computed(() => laneEntries((e) => e.lane === 'resume'));
 const selectedEntries = computed(() => laneEntries((e) => e.date === selected.value && e.lane !== 'resume'));
-const futureEntries = computed(() => laneEntries((e) => e.lane !== 'resume' && e.date > selected.value));
 /** 选中日有工时却没排进当天的事项：临时干的活也得能登记和写回 */
 const selectedUnplanned = computed(() => {
   const planned = new Set(selectedEntries.value.map((e) => e.item.objectId));
   return items.value.filter(
     (i) =>
+      isOpen(i) &&
       !planned.has(i.objectId) &&
       (itemLoggedOn(i, selected.value) > 0 || (state.logs[selected.value]?.[i.objectId] ?? 0) > 0),
   );
 });
-/** 待排期只看还在办的；排序按「状态 → 严重度 → 快收尾」，不再按日期 */
-const unplannedAll = computed(() => openItems.value.filter((i) => !state.plan[i.objectId]));
-const unplanned = computed(() => [...unplannedAll.value].sort(compareForWork).slice(0, 40));
-const unplannedHours = computed(() =>
-  Math.round(unplannedAll.value.reduce((a, i) => a + (remainingHours(i) ?? 0), 0) * 10) / 10,
+/**
+ * 待排期：名下在办、但没排到选中日的事项，三类合一
+ * 没排过 / 排到了以后 / 被插单顶掉 —— 统一从这里挑，不用再去别的面板找
+ */
+const backlogAll = computed<Entry[]>(() => {
+  const out: Entry[] = [];
+  for (const item of openItems.value) {
+    const entry = state.plan[item.objectId];
+    if (entry && entry.lane !== 'resume' && entry.date === selected.value) continue;
+    out.push({ item, entry });
+  }
+  return out.sort((a, b) => compareForWork(a.item, b.item));
+});
+const backlog = computed(() => backlogAll.value.slice(0, 60));
+const backlogKinds = computed(() => {
+  let unplanned = 0;
+  let later = 0;
+  let bumped = 0;
+  for (const e of backlogAll.value) {
+    if (!e.entry) unplanned++;
+    else if (e.entry.lane === 'resume') bumped++;
+    else later++;
+  }
+  return { unplanned, later, bumped };
+});
+const backlogHours = computed(() =>
+  Math.round(backlogAll.value.reduce((a, e) => a + (remainingHours(e.item) ?? 0), 0) * 10) / 10,
 );
-const unplannedNoEstimate = computed(() => unplannedAll.value.filter((i) => remainingHours(i) === null).length);
+const backlogNoEstimate = computed(() => backlogAll.value.filter((e) => remainingHours(e.item) === null).length);
+/** 待排期里这条是什么身份：排到了以后，还是被顶掉了 */
+function backlogNote(e: Entry): { text: string; warn?: boolean } | undefined {
+  if (!e.entry) return undefined;
+  if (e.entry.lane === 'resume') return { text: `被顶 ${e.entry.bumpedCount} 次`, warn: true };
+  return { text: `已排 ${e.entry.date}` };
+}
+const tomorrowStr = dayjs(todayStr).add(1, 'day').format('YYYY-MM-DD');
+/** 已完成：已处理/已关闭，且还在排期里、当天有工时或近 14 天内收尾的 */
+const doneItems = computed(() =>
+  items.value
+    .filter((i) => {
+      if (!isClosed(i)) return false;
+      if (state.plan[i.objectId] || itemLoggedOn(i, selected.value) > 0) return true;
+      const closedAt = i.actualEnd || i.updatedAt;
+      return !!closedAt && dayjs(closedAt).isAfter(dayjs().subtract(14, 'day'));
+    })
+    .sort((a, b) => (b.actualEnd ?? b.updatedAt ?? '').localeCompare(a.actualEnd ?? a.updatedAt ?? ''))
+    .slice(0, 30),
+);
 
 const wip = computed(() => wipStatus(state, items.value));
 const todayLoad = computed(() => dayLoad(state, items.value, todayStr));
@@ -450,6 +498,7 @@ async function writeHours(objectId: string, date: string, hours: number): Promis
     const records = manHours[objectId];
     if (records) {
       items.value = items.value.map((it) => (it.objectId === objectId ? { ...it, manHours: records } : it));
+      await persist();
     }
     showToast(`已写回 ${item.key} · ${date} · ${hours}h`);
   } else {
@@ -478,7 +527,14 @@ async function refresh() {
   source.value = res.source;
   error.value = res.error ?? '';
   await loadHours();
+  syncedAt.value = Date.now();
+  await persist();
   loading.value = false;
+}
+
+/** 把当前快照存起来：弹窗关掉再开、全屏页重开都直接用它 */
+async function persist() {
+  await saveCache({ at: syncedAt.value || Date.now(), source: source.value, items: items.value });
 }
 
 /** 工时明细按事项逐条取：未关闭的、近期有更新的、已排期或本地记过的 */
@@ -538,7 +594,8 @@ function fillToday() {
   }
   let planned = todayLoad.value.planned;
   let added = 0;
-  for (const item of [...unplannedAll.value].sort(compareForWork)) {
+  const plannedToday = new Set(todayEntries.value.map((e) => e.item.objectId));
+  for (const item of openItems.value.filter((i) => !plannedToday.has(i.objectId)).sort(compareForWork)) {
     const room = GOAL.dailyHours - planned;
     if (room <= 0) break;
     const rest = remainingHours(item);
@@ -591,6 +648,32 @@ async function confirmTransition(payload: { workflowId: string; option: Transiti
   const item = transitionTarget.value;
   if (!item?.statusId) return;
   transitioning.value = true;
+
+  // 流转规则要求「实际开始时间」必填：缺了先补当前时刻，只写此刻、不写未来
+  if (!item.actualStart) {
+    const now = Date.now();
+    const patch = await updateItemFields({
+      objectId: item.objectId,
+      values: { Actual_start_time: now },
+    });
+    if (!patch.ok) {
+      transitioning.value = false;
+      showToast(`补实际开始时间失败：${patch.error}`, 'error');
+      return;
+    }
+    const landed = await fetchItemValue(item.objectId, 'Actual_start_time');
+    if (!landed.ok || landed.value == null) {
+      transitioning.value = false;
+      showToast(`实际开始时间没写进去：${landed.error ?? '接口返回成功但字段仍为空'}`, 'error');
+      return;
+    }
+    const startedAt = dayjs(now).format('YYYY-MM-DD');
+    items.value = items.value.map((it) =>
+      it.objectId === item.objectId ? { ...it, actualStart: startedAt } : it,
+    );
+    await persist();
+  }
+
   const res = await runItemTransition({
     itemId: item.objectId,
     workflowId: payload.workflowId,
@@ -614,6 +697,7 @@ async function confirmTransition(payload: { workflowId: string; option: Transiti
       : it,
   );
   transitionTarget.value = null;
+  await persist();
   showToast(`${item.key} 已扭到「${next?.name ?? payload.option.targetName}」`);
 }
 
@@ -656,7 +740,15 @@ function openBoard(url: string) {
 
 onMounted(async () => {
   settings.value = await loadSettings();
-  await refresh();
+  const cache = await loadCache();
+  if (cache) {
+    items.value = cache.items;
+    source.value = cache.source;
+    syncedAt.value = cache.at;
+    hoursAvailable.value = cache.items.some((i) => i.manHours.length > 0);
+  }
+  // 缓存还新鲜就直接用，不重复抓；过期或没有缓存才去取数
+  if (!cache || Date.now() - cache.at > CACHE_TTL_MS) await refresh();
 });
 </script>
 
@@ -746,6 +838,108 @@ onMounted(async () => {
           @restore="restore"
           @remove="unplan"
         />
+
+        <section class="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
+          <Panel
+            class="lg:col-span-2"
+            title="待排期"
+            :description="`${backlogAll.length} 条 · 没排 ${backlogKinds.unplanned} / 排到以后 ${backlogKinds.later} / 被顶 ${backlogKinds.bumped}${backlogAll.length > 60 ? '（显示前 60）' : ''}`"
+            icon="i-lucide-inbox"
+            content-class="flex flex-col gap-2 max-h-[520px] overflow-y-auto"
+          >
+            <template #extra>
+              <Badge variant="secondary" class="font-mono !text-[10px]">待做 {{ backlogHours }}h</Badge>
+              <Badge v-if="backlogNoEstimate" variant="warning" class="!text-[10px]">
+                {{ backlogNoEstimate }} 条没估时
+              </Badge>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="i-lucide-list-plus"
+                class="!h-7 !rounded-lg !text-[11px]"
+                :disabled="restToday || !backlogAll.length"
+                @click="fillToday"
+              >
+                补满今天
+              </Button>
+            </template>
+            <ItemCard
+              v-for="e in backlog"
+              :key="e.item.objectId"
+              :item="e.item"
+              :entry="e.entry"
+              :plan-note="backlogNote(e)"
+              :local-hours="localHours(e.item.objectId)"
+              :remote-hours="remoteHours(e.item)"
+              :date-label="selected"
+              :write-check="writeCheck(e.item, selected, localHours(e.item.objectId))"
+              :writing="isWriting(e.item.objectId, selected)"
+              :status-blocked="needsTransition(e.item)"
+              :required-status="requiredStatus(e.item)"
+              @log="(d) => logHours(e.item.objectId, d)"
+              @write="writeHours(e.item.objectId, selected, localHours(e.item.objectId))"
+              @reason="(t) => setReason(e.item.objectId, t)"
+              @transition="transitionTarget = e.item"
+            >
+              <template #actions>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="i-lucide-calendar-plus"
+                  @click="planTo(e.item.objectId, selected)"
+                >
+                  {{ selected === todayStr ? '排今天' : `排到 ${selected}` }}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="i-lucide-calendar-arrow-up"
+                  @click="planTo(e.item.objectId, tomorrowStr)"
+                >
+                  排明天
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon="i-lucide-zap"
+                  :disabled="!interruptCandidates.length"
+                  title="插单要先顶掉今天已排的一条；今天还没排活时用不上"
+                  @click="interruptTarget = e.item"
+                >
+                  插单
+                </Button>
+                <Button
+                  v-if="e.entry?.lane === 'resume' || e.entry?.handoff"
+                  variant="ghost"
+                  size="sm"
+                  icon="i-lucide-file-text"
+                  @click="handoffTarget = e"
+                >
+                  交接单
+                </Button>
+                <Button v-if="e.entry" variant="ghost" size="sm" icon="i-lucide-x" @click="unplan(e.item.objectId)">
+                  移出排期
+                </Button>
+              </template>
+            </ItemCard>
+            <Empty
+              v-if="!backlog.length"
+              icon="i-lucide-inbox"
+              title="没有待排期的事项"
+              description="名下在办的都排到选中日了"
+            />
+          </Panel>
+
+          <PendingPanel
+            :items="reconcileRows"
+            :hours-available="hoursAvailable"
+            :copied="copied"
+            :writing-all="writingAll"
+            @copy="copyPending"
+            @write="(row) => writeHours(row.objectId, row.date, row.local)"
+            @write-all="writeAllPending"
+          />
+        </section>
 
         <Panel title="排期日历" icon="i-lucide-calendar-days" :description="`登记目标日 ${selected}`">
           <template #extra>

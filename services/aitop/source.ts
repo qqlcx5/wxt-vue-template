@@ -4,11 +4,14 @@ import { normalizeItem } from './items';
 
 const SESSION_KEY = 'aitop_session';
 const SETTINGS_KEY = 'aitop_board_settings';
+const CACHE_KEY = 'aitop_board_cache';
 const PROXY_BASE = 'http://127.0.0.1:8787';
 const AITOP_ORIGIN = 'https://aitop.anta.com';
 const SEARCH_URL = `${AITOP_ORIGIN}/api/team/parse/api/search`;
 const manHoursUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/man-hours/items/${objectId}`;
 const MAN_HOURS_RECORD_URL = `${AITOP_ORIGIN}/api/team/parse/api/man-hours/record`;
+const itemUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/v2/items/${objectId}`;
+const itemDetailUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/items/${objectId}`;
 const itemWorkflowUrl = (objectId: string) => `${AITOP_ORIGIN}/api/team/parse/api/workflows/item/${objectId}`;
 const CHECK_TRANSITION_URL = `${AITOP_ORIGIN}/api/team/parse/api/workflows/checkTransition`;
 /** 状态流转走 Parse 云函数，不是 REST 封装接口 */
@@ -252,6 +255,27 @@ export async function fetchItems(): Promise<ItemsResult> {
   return { source: 'none', items: [], error: viaPage.error ?? viaProxy.error };
 }
 
+/** 看板快照：弹窗和全屏页共用，新鲜期内直接用，不再重新抓一遍 */
+export interface BoardCache {
+  at: number;
+  source: ItemsResult['source'];
+  items: AitopItem[];
+}
+
+/** 缓存多久算新鲜：重复打开看板不该再打一轮搜索 + 逐事项工时 */
+export const CACHE_TTL_MS = 5 * 60 * 1000;
+
+export async function loadCache(): Promise<BoardCache | null> {
+  const raw = await browser.storage.local.get(CACHE_KEY);
+  const cache = raw[CACHE_KEY] as BoardCache | undefined;
+  if (!cache || !Array.isArray(cache.items) || typeof cache.at !== 'number') return null;
+  return cache;
+}
+
+export async function saveCache(cache: BoardCache): Promise<void> {
+  await browser.storage.local.set({ [CACHE_KEY]: cache });
+}
+
 export interface SaveManHoursInput {
   objectId: string;
   itemTypeId: string;
@@ -333,4 +357,36 @@ export async function runItemTransition(
   const result = (res.json as { result?: { status?: { objectId?: string; name?: string; type?: string } } } | undefined)
     ?.result;
   return { ok: true, status: result?.status };
+}
+
+export interface UpdateItemFieldsInput {
+  objectId: string;
+  /** schema key → 值，日期字段是毫秒时间戳 */
+  values: Record<string, number | string>;
+}
+
+/** 部分更新事项业务字段：与 AITOP 页面保存同一条 PUT，body 是 values（不是 fields），流转前补「实际开始时间」用 */
+export async function updateItemFields(input: UpdateItemFieldsInput): Promise<{ ok: boolean; error?: string }> {
+  const res = await send(
+    itemUrl(input.objectId),
+    'PUT',
+    JSON.stringify({ values: { ...input.values, __screen_type: 'view' } }),
+  );
+  if (!res.ok) return { ok: false, error: errorOf(res) };
+  const body = res.json as { code?: number; error?: string; message?: string } | undefined;
+  if (typeof body?.code === 'number' && body.code !== 0) {
+    return { ok: false, error: body.error ?? body.message ?? `接口返回 code ${body.code}` };
+  }
+  return { ok: true };
+}
+
+/** 读回事项的某个业务字段：网关对不存在的路由会回 200 + HTML，写完必须回读确认真的落库 */
+export async function fetchItemValue(
+  objectId: string,
+  key: string,
+): Promise<{ ok: boolean; value?: unknown; error?: string }> {
+  const res = await send(itemDetailUrl(objectId), 'GET');
+  if (!res.ok || !res.json || typeof res.json !== 'object') return { ok: false, error: errorOf(res) };
+  const body = res.json as { item?: { values?: Record<string, unknown> } };
+  return { ok: true, value: body.item?.values?.[key] };
 }

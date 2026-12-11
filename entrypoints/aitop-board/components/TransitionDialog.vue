@@ -113,6 +113,9 @@ function submit() {
             当前「{{ item.status }}」
             <template v-if="requiredStatus"> · 写回工时要求「{{ requiredStatus }}」</template>
           </div>
+          <p v-if="!item.actualStart" class="mt-1 text-[11px] text-indigo-600 dark:text-indigo-300">
+            还没有实际开始时间，扭转前会自动补成现在
+          </p>
         </div>
 
         <div v-if="loading" class="mt-2 flex flex-col gap-2">
